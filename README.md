@@ -1,4 +1,4 @@
-# SincedPy
+# Sinced
 
 CLI tool for simple task / record tracking with categories, deadlines and undo support.
 
@@ -72,8 +72,8 @@ undo                                  # undo last undoable command, cannot undo 
 
 ### Download 
 ```bash
-git clone https://github.com/Ojkee/SincedPy.git
-cd SincedPy
+git clone https://github.com/Ojkee/Sinced.git
+cd Sinced
 python -m venv .venv
 ```
 

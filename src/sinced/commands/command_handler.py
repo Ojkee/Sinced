@@ -5,9 +5,9 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
-from sincedpy.commands.command import CommandPattern
-from sincedpy.common import get_ctx
-from sincedpy.database import DatabaseHandler
+from sinced.commands.command import CommandPattern
+from sinced.common import get_ctx
+from sinced.database import DatabaseHandler
 
 from .append_record import AppendRecord
 from .log_records import LogRecords

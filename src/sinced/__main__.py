@@ -1,7 +1,7 @@
 import sys
 
-from sincedpy.commands import CommandHandler
-from sincedpy.database import get_db_handler
+from sinced.commands import CommandHandler
+from sinced.database import get_db_handler
 
 
 def main() -> None:

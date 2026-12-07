@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import datetime
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol, runtime_checkable
@@ -24,11 +25,15 @@ class Context:
 
     @classmethod
     def production(cls) -> Context:
-        return cls(Path(user_data_dir("SincedPy")))
+        prod_record_dir = Path(user_data_dir("Sinced"))
+        prod_record_dir.mkdir(exist_ok=True)
+        return cls(prod_record_dir)
 
     @classmethod
     def development(cls) -> Context:
-        return cls(Path(__file__).parents[2] / "records")
+        dev_record_dir = Path(__file__).parents[2] / "records"
+        dev_record_dir.mkdir(parents=True, exist_ok=True)
+        return cls(dev_record_dir)
 
 
 _ctx: Context | None = None
@@ -37,8 +42,13 @@ _ctx: Context | None = None
 def get_ctx() -> Context:
     global _ctx
     if _ctx is None:
-        _ctx = Context.production()
+        _ctx = build_context()
     return _ctx
+
+
+def build_context() -> Context:
+    is_venv = sys.prefix != sys.base_prefix
+    return Context.development() if is_venv else Context.production()
 
 
 @runtime_checkable

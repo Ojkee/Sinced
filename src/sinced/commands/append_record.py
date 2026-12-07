@@ -1,9 +1,9 @@
 from functools import cache
 
-from sincedpy.commands.command import CommandPattern
-from sincedpy.common import get_ctx
-from sincedpy.database import DatabaseHandler
-from sincedpy.record import Record, RecordCategory
+from sinced.commands.command import CommandPattern
+from sinced.common import get_ctx
+from sinced.database import DatabaseHandler
+from sinced.record import Record, RecordCategory
 
 from .commands_util import extract_one
 

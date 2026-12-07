@@ -5,8 +5,8 @@ import pytest
 from conftest import FROZEN_NOW
 from dateutil.relativedelta import relativedelta
 
-from sincedpy.database import DatabaseHandler
-from sincedpy.record import Record, RecordStatus
+from sinced.database import DatabaseHandler
+from sinced.record import Record, RecordStatus
 
 
 def rec(title: str, **kwargs) -> Record:

@@ -1,6 +1,6 @@
-from sincedpy.commands.command import CommandPattern
-from sincedpy.database import DatabaseHandler
-from sincedpy.record import Record
+from sinced.commands.command import CommandPattern
+from sinced.database import DatabaseHandler
+from sinced.record import Record
 
 
 class RemoveRecords(CommandPattern):

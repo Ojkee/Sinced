@@ -4,7 +4,7 @@ import pytest
 from conftest import TimeProviderStub
 from dateutil.relativedelta import relativedelta
 
-from sincedpy.record import Record
+from sinced.record import Record
 
 RECURRENCE_CASES = [
     pytest.param(

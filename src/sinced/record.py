@@ -9,7 +9,7 @@ from typing import Any, Protocol
 
 from dateutil.relativedelta import relativedelta
 
-from sincedpy.common import TimeProvider, utc_now
+from sinced.common import TimeProvider, utc_now
 
 
 class SupportStr(Protocol):
@@ -74,10 +74,9 @@ class RecordDate:
         for fmt in cls._VALID_FORMATS:
             try:
                 datetime.strptime(date, fmt).replace(tzinfo=UTC)
-                return True
             except ValueError:
-                pass
-        return False
+                return False
+        return True
 
     @classmethod
     def parse(

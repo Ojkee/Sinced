@@ -3,7 +3,7 @@ requires = ["hatchling>=1.21"]
 build-backend = "hatchling.build"
 
 [project]
-name = "SincedPy"
+name = "sinced"
 version = "0.1.0"
 description = "CLI clean todo app"
 requires-python = ">=3.12"
@@ -15,13 +15,13 @@ dependencies = [
 ]
 
 [project.scripts]
-scd = "sincedpy.__main__:main"
+scd = "sinced.__main__:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/sincedpy"]
+packages = ["src/sinced"]
 
 [tool.setuptools.package-data]
-SincedPy = ["py.typed"]
+sinced = ["py.typed"]
 
 [tool.mypy]
 mypy_path = "src"

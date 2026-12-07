@@ -6,8 +6,8 @@ from dateutil.relativedelta import relativedelta
 from tinydb import TinyDB
 from tinydb.storages import MemoryStorage
 
-from sincedpy.database import DatabaseHandler
-from sincedpy.record import Record
+from sinced.database import DatabaseHandler
+from sinced.record import Record
 
 
 class TimeProviderStub:

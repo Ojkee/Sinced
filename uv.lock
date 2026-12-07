@@ -85,7 +85,7 @@ wheels = [
 ]
 
 [[package]]
-name = "sincedpy"
+name = "sinced"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [

@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 
-from sincedpy.database import DatabaseHandler
+from sinced.database import DatabaseHandler
 
 
 class CommandPattern(ABC):
