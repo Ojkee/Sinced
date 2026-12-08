@@ -1,3 +1,5 @@
+import io
+import sys
 from collections.abc import Generator
 from datetime import UTC, datetime
 
@@ -34,6 +36,18 @@ def db_handler(time_stub: TimeProviderStub) -> Generator[DatabaseHandler]:
     db = TinyDB(storage=MemoryStorage)
     yield DatabaseHandler(db, time_now=time_stub)
     db.close()
+
+
+@pytest.fixture
+def feed_stdin():
+    """Redirect stdin for commands that prompt via input(); restore afterwards."""
+    old_stdin = sys.stdin
+
+    def feed(text: str) -> None:
+        sys.stdin = io.StringIO(text)
+
+    yield feed
+    sys.stdin = old_stdin
 
 
 @pytest.fixture
