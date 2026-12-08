@@ -55,6 +55,13 @@ class DatabaseHandler:
                 return factory(param)
         return param
 
+    def filter_by_all(self, *criteria: object) -> list[Record]:
+        records: list[Record] = list(self.all_records())
+        for crit in criteria:
+            matched = set(self.filter_by(crit))
+            records = [r for r in records if r in matched]
+        return records
+
     @singledispatchmethod
     def filter_by(self, obj: object) -> list[Record]:
         not_impl_err = f"Log dispatch not implemented for type `{type(obj).__name__}`"
@@ -95,9 +102,7 @@ class DatabaseHandler:
 
     @filter_by.register
     def _(self, delta: relativedelta) -> list[Record]:
-        next_appears = (
-            r.next_appearance(self._now_fn) for r in self.all_records()
-        )
+        next_appears = (r.next_appearance(self._now_fn) for r in self.all_records())
         lhs = self._now_fn()
         rhs = lhs + delta
 

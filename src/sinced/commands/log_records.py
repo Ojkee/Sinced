@@ -1,19 +1,26 @@
+from collections.abc import Callable
+from typing import Any
+
 from sinced.commands.command import CommandPattern
 from sinced.database import DatabaseHandler
+from sinced.record import RecordStatus
 
 
 class LogRecords(CommandPattern):
-    def __init__(self, db_handler: DatabaseHandler, out_stream, *params: str) -> None:
+    def __init__(
+        self,
+        db_handler: DatabaseHandler,
+        out_stream: Callable[[str], int | Any],
+        *params: str,
+    ) -> None:
         super().__init__(db_handler, *params)
         self.undoable = False
         self.out_stream = out_stream
 
     def execute(self) -> None:
-        if len(self._params) == 0:
-            records = self._db_handler.all_records()
-        else:
-            option = self._db_handler.option_of_param(self._params[0])
-            records = self._db_handler.filter_by(option)
+        option_str = self._params[0] if self._params else RecordStatus.ONGOING.value
+        option = self._db_handler.option_of_param(option_str)
+        records = self._db_handler.filter_by(option)
 
         records = (r.next_appearance(self._db_handler.time_provider) for r in records)
         records = sorted(records, key=lambda r: (r.user_date is None, r.user_date))

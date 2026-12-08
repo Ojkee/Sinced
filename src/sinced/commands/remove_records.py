@@ -14,7 +14,7 @@ class RemoveRecords(CommandPattern):
                 raise ValueError("Need to provide more context")
             case ["all"]:
                 x = input("You sure [y/N]? ")
-                if x.lower() in ["y", "yes"]:
+                if x.lower() in ("y", "yes"):
                     self._records = list(self._db_handler.all_records())
                     self._db_handler.drop_all()
             case [param, *_]:
