@@ -60,7 +60,9 @@ def test_append_recurring_with_count(db_handler: DatabaseHandler) -> None:
 
 def test_append_recurring_bad_count_raises(db_handler: DatabaseHandler) -> None:
     with pytest.raises(ValueError, match="Value after -w needs to be a number"):
-        AppendRecord(db_handler, "Pay rent", "2024-12-25T00:00:00+00:00", "-w", "abc").execute()
+        AppendRecord(
+            db_handler, "Pay rent", "2024-12-25T00:00:00+00:00", "-w", "abc"
+        ).execute()
 
 
 def test_duplicate_title_prompts_and_decline(
@@ -108,6 +110,7 @@ def test_undo_without_add_raises(db_handler: DatabaseHandler) -> None:
 
 # --- Items tracked in docs/TODO.md: these tests fail today and must pass
 # --- once the corresponding TODO item is implemented.
+
 
 @pytest.mark.xfail(
     reason="TODO: `add` help documents DD/MM/YYYY but the 4-param branch uses fromisoformat",

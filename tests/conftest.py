@@ -40,7 +40,6 @@ def db_handler(time_stub: TimeProviderStub) -> Generator[DatabaseHandler]:
 
 @pytest.fixture
 def feed_stdin():
-    """Redirect stdin for commands that prompt via input(); restore afterwards."""
     old_stdin = sys.stdin
 
     def feed(text: str) -> None:

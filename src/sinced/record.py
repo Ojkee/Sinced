@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import contextlib
 import json
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -63,19 +64,16 @@ class RecordCategory:
 
 class RecordDate:
     _USER_FORMAT = "%d/%m/%Y"
-    _SHORT_FORMAT = "%d/%m"
-    _VALID_FORMATS = (
-        _USER_FORMAT,
-        _SHORT_FORMAT,
-    )
+
+    time_provider: TimeProvider = utc_now
 
     @classmethod
     def valid(cls, date: str) -> bool:
-        for fmt in cls._VALID_FORMATS:
-            try:
-                datetime.strptime(date, fmt).replace(tzinfo=UTC)
-            except ValueError:
-                return False
+        try:
+            cls.parse(date, cls.time_provider)
+        except ValueError:
+            return False
+
         return True
 
     @classmethod
@@ -84,23 +82,29 @@ class RecordDate:
         date: str,
         time_now: TimeProvider | None = None,
     ) -> datetime:
-        try:
+        with contextlib.suppress(ValueError):
             return datetime.strptime(date, cls._USER_FORMAT).replace(tzinfo=UTC)
-        except ValueError:
-            pass
 
+        now = time_now() if time_now is not None else cls.time_provider()
         try:
-            parsed = datetime.strptime(date, cls._SHORT_FORMAT).replace(tzinfo=UTC)
-            now = time_now() if time_now is not None else utc_now()
-            candidate = parsed.replace(year=now.year)
-            if candidate.date() < now.date():
-                candidate = candidate.replace(year=now.year + 1)
+            return cls._short_format(date, now)
         except ValueError:
             raise ValueError(
-                f"Invalid date format: {date!r}. Wanted dd/mm/yyyy"
+                f"Invalid date format: {date!r}. Wanted dd/mm/yyyy or dd/mm"
             ) from None
 
-        return candidate
+    @classmethod
+    def _short_format(cls, date: str, now: datetime) -> datetime:
+        for year in range(now.year, now.year + 9):
+            try:
+                parsed = datetime.strptime(f"{date}/{year}", cls._USER_FORMAT).replace(
+                    tzinfo=UTC
+                )
+            except ValueError:
+                continue
+            if parsed.date() >= now.date():
+                return parsed
+        raise ValueError
 
 
 @dataclass

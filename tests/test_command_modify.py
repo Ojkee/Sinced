@@ -1,12 +1,11 @@
 from datetime import UTC, datetime
 
 import pytest
+from conftest import FROZEN_NOW
 
 from sinced.commands.modify_record import ModifyRecord
 from sinced.database import DatabaseHandler
 from sinced.record import Record, RecordStatus
-
-from conftest import FROZEN_NOW
 
 
 def rec(title: str, **kwargs) -> Record:
@@ -133,13 +132,6 @@ def test_mod_undo_without_modification_raises(db_handler: DatabaseHandler) -> No
         cmd.undo()
 
 
-# --- Items tracked in docs/TODO.md: these tests fail today and must pass
-# --- once the corresponding TODO item is implemented.
-
-@pytest.mark.xfail(
-    reason="TODO: RecordDate.valid never accepts a date, so `mod X DD/MM/YYYY` "
-    "renames the record instead of rescheduling it"
-)
 def test_mod_full_date_reschedules(db_handler: DatabaseHandler) -> None:
     db_handler.append_record(rec("Shopping"))
 
@@ -150,10 +142,6 @@ def test_mod_full_date_reschedules(db_handler: DatabaseHandler) -> None:
     assert record.user_date == datetime(2024, 12, 25, tzinfo=UTC)
 
 
-@pytest.mark.xfail(
-    reason="TODO: RecordDate.valid never accepts a short date, so `mod X DD/MM` "
-    "renames the record instead of rescheduling it"
-)
 def test_mod_short_date_reschedules(db_handler: DatabaseHandler) -> None:
     db_handler.append_record(rec("Shopping"))
 
