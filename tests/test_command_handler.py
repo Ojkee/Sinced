@@ -1,13 +1,48 @@
 from pathlib import Path
 
 import pytest
-from conftest import FROZEN_NOW
+from conftest import (
+    FROZEN_NOW,
+    HELP_MARKERS,
+    PROMPT_MARKERS,
+    assert_friendly,
+    snapshot,
+)
 
 import sinced.common
 from sinced.commands.command_handler import CommandHandler
 from sinced.common import Context
 from sinced.database import DatabaseHandler
 from sinced.record import Record
+
+xfail_cli = pytest.mark.xfail(
+    strict=True,
+    reason="planned: invalid CLI input should show friendly help",
+)
+
+
+UNDO_AFTER_NOOP_CASES = [
+    pytest.param(
+        [("add", "Shopping")],
+        "n\n",
+        id="undo-after-declined-add",
+    ),
+    pytest.param(
+        [("rem", "all")],
+        "n\n",
+        id="undo-after-declined-rem-all",
+    ),
+    pytest.param(
+        [("rem", "Ghost")],
+        "",
+        id="undo-after-rem-missing-record",
+    ),
+    pytest.param(
+        [("mod", "Ghost", "Renamed")],
+        "",
+        id="undo-after-mod-missing-record",
+    ),
+]
 
 
 def rec(title: str, **kwargs) -> Record:
@@ -158,3 +193,74 @@ def test_undo_twice_prints_nothing_to_undo(handler, db_handler, capsys) -> None:
     handler.run("undo")
 
     assert capsys.readouterr().out == "Nothing to undo\n"
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        pytest.param(("help",), id="help-no-params"),
+        pytest.param(("help", "add"), id="help-known-command"),
+        pytest.param(("help", "unknown"), id="help-unknown-command"),
+        pytest.param(("help", "add", "extra"), id="help-extra-param"),
+    ],
+)
+def test_help_command_always_prints_help_without_traceback(
+    handler,
+    seeded_db: DatabaseHandler,
+    capsys,
+    args: tuple[str, ...],
+) -> None:
+    before = snapshot(seeded_db)
+
+    with handler:
+        handler.run(*args)
+
+    out = capsys.readouterr().out
+    assert out.strip()
+    assert "traceback" not in out.lower()
+    assert snapshot(seeded_db) == before
+
+
+@xfail_cli
+@pytest.mark.parametrize(
+    "args",
+    [
+        pytest.param(("undo", "extra"), id="undo-extra-param"),
+        pytest.param(("undo", "-h"), id="undo-unknown-flag"),
+    ],
+)
+def test_undo_invalid_cli_input_shows_help_and_changes_nothing(
+    handler,
+    seeded_db: DatabaseHandler,
+    capsys,
+    args: tuple[str, ...],
+) -> None:
+    before = snapshot(seeded_db)
+
+    with handler:
+        handler.run(*args)
+
+    assert_friendly(capsys.readouterr().out, HELP_MARKERS)
+    assert snapshot(seeded_db) == before
+
+
+@xfail_cli
+@pytest.mark.parametrize(("commands", "stdin"), UNDO_AFTER_NOOP_CASES)
+def test_undo_after_noop_command_shows_friendly_feedback(
+    handler,
+    seeded_db: DatabaseHandler,
+    feed_stdin,
+    capsys,
+    commands: list[tuple[str, ...]],
+    stdin: str,
+) -> None:
+    before = snapshot(seeded_db)
+    feed_stdin(stdin)
+
+    with handler:
+        for args in commands:
+            handler.run(*args)
+        handler.run("undo")
+
+    assert_friendly(capsys.readouterr().out, PROMPT_MARKERS)
+    assert snapshot(seeded_db) == before

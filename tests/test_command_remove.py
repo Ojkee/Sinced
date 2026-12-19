@@ -1,11 +1,37 @@
 from datetime import UTC, datetime
 
 import pytest
-from conftest import FROZEN_NOW
+from conftest import (
+    FROZEN_NOW,
+    HELP_MARKERS,
+    PROMPT_MARKERS,
+    assert_friendly,
+    snapshot,
+)
 
 from sinced.commands.remove_records import RemoveRecords
 from sinced.database import DatabaseHandler
 from sinced.record import Record, RecordStatus
+
+xfail_cli = pytest.mark.xfail(
+    strict=True,
+    reason="planned: invalid rem input should show friendly help",
+)
+
+REM_INVALID_CLI_CASES = [
+    pytest.param(("rem",), id="no-params"),
+    pytest.param(("rem", "-x"), id="unknown-flag"),
+    pytest.param(("rem", "--unknown"), id="unknown-long-flag"),
+    pytest.param(("rem", "31/02/2024"), id="invalid-date"),
+    pytest.param(("rem", "25/12/2024"), id="full-date"),
+    pytest.param(("rem", "25/12"), id="short-date"),
+    pytest.param(("rem", "@"), id="empty-category"),
+    pytest.param(("rem", "all", "extra"), id="all-extra"),
+    pytest.param(("rem", "Shopping", "extra"), id="title-extra"),
+    pytest.param(("rem", "done", "extra"), id="status-extra"),
+    pytest.param(("rem", "@todo", "extra"), id="category-extra"),
+    pytest.param(("REMOVE!", "extra"), id="remove-bang-extra"),
+]
 
 
 def rec(title: str, **kwargs) -> Record:
@@ -227,3 +253,80 @@ def test_rem_duplicate_title_invalid_selection_raises(
         rem(db_handler, "Shopping")
 
     assert len(titles(db_handler)) == 3
+
+
+@xfail_cli
+@pytest.mark.parametrize("args", REM_INVALID_CLI_CASES)
+def test_rem_invalid_cli_input_shows_help_and_changes_nothing(
+    handler,
+    seeded_db: DatabaseHandler,
+    feed_stdin,
+    capsys,
+    args: tuple[str, ...],
+) -> None:
+    before = snapshot(seeded_db)
+    feed_stdin("n\n")
+
+    with handler:
+        handler.run(*args)
+
+    assert_friendly(capsys.readouterr().out, HELP_MARKERS)
+    assert snapshot(seeded_db) == before
+
+
+REM_INVALID_ANSWERS = [
+    pytest.param("abc\n", id="text"),
+    pytest.param("0\n", id="zero"),
+    pytest.param("4\n", id="out-of-range"),
+    pytest.param("-1\n", id="negative"),
+    pytest.param("1.5\n", id="float"),
+    pytest.param("\n", id="empty-line"),
+    pytest.param("", id="eof"),
+]
+
+
+@xfail_cli
+@pytest.mark.parametrize("answer", REM_INVALID_ANSWERS)
+def test_rem_duplicate_invalid_selection_shows_friendly_feedback(
+    handler,
+    db_handler: DatabaseHandler,
+    feed_stdin,
+    capsys,
+    answer: str,
+) -> None:
+    _add_duplicates(db_handler)
+    before = snapshot(db_handler)
+    feed_stdin(answer)
+
+    with handler:
+        handler.run("rem", "Shopping")
+
+    assert_friendly(capsys.readouterr().out, PROMPT_MARKERS)
+    assert snapshot(db_handler) == before
+
+
+@xfail_cli
+@pytest.mark.parametrize(
+    "args",
+    [
+        pytest.param(("rem", "all"), id="rem-all"),
+        pytest.param(("REMOVE!",), id="remove-bang"),
+        pytest.param(("rem", "@todo"), id="rem-category"),
+        pytest.param(("rem", "done"), id="rem-status"),
+    ],
+)
+def test_confirmation_eof_is_handled_without_traceback(
+    handler,
+    seeded_db: DatabaseHandler,
+    feed_stdin,
+    capsys,
+    args: tuple[str, ...],
+) -> None:
+    before = snapshot(seeded_db)
+    feed_stdin("")
+
+    with handler:
+        handler.run(*args)
+
+    assert_friendly(capsys.readouterr().out, PROMPT_MARKERS)
+    assert snapshot(seeded_db) == before

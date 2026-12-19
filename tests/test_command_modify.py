@@ -1,11 +1,35 @@
 from datetime import UTC, datetime
 
 import pytest
-from conftest import FROZEN_NOW
+from conftest import (
+    FROZEN_NOW,
+    HELP_MARKERS,
+    PROMPT_MARKERS,
+    assert_friendly,
+    snapshot,
+)
 
 from sinced.commands.modify_record import ModifyRecord
 from sinced.database import DatabaseHandler
 from sinced.record import Record, RecordStatus
+
+xfail_cli = pytest.mark.xfail(
+    strict=True,
+    reason="planned: invalid mod input should show friendly help",
+)
+
+MOD_INVALID_CLI_CASES = [
+    pytest.param(("mod",), id="no-params"),
+    pytest.param(("mod", "Shopping"), id="missing-option"),
+    pytest.param(("mod", "Shopping", "-w"), id="unsupported-week"),
+    pytest.param(("mod", "Shopping", "-d"), id="unsupported-day"),
+    pytest.param(("mod", "Shopping", "-m"), id="unsupported-month"),
+    pytest.param(("mod", "Shopping", "-y"), id="unsupported-year"),
+    pytest.param(("mod", "Shopping", "-x"), id="unknown-flag"),
+    pytest.param(("mod", "Shopping", "31/02/2024"), id="invalid-date"),
+    pytest.param(("mod", "Shopping", "2024-12-25"), id="wrong-date-format"),
+    pytest.param(("mod", "Shopping", "Groceries", "extra"), id="extra-param"),
+]
 
 
 def rec(title: str, **kwargs) -> Record:
@@ -190,3 +214,56 @@ def test_mod_duplicate_title_picks_numbered_record(
 
     cmd.undo()
     assert [r.title for r in records(db_handler)] == ["Shopping", "Shopping"]
+
+
+@xfail_cli
+@pytest.mark.parametrize("args", MOD_INVALID_CLI_CASES)
+def test_mod_invalid_cli_input_shows_help_and_changes_nothing(
+    handler,
+    seeded_db: DatabaseHandler,
+    feed_stdin,
+    capsys,
+    args: tuple[str, ...],
+) -> None:
+    before = snapshot(seeded_db)
+    feed_stdin("n\n")
+
+    with handler:
+        handler.run(*args)
+
+    assert_friendly(capsys.readouterr().out, HELP_MARKERS)
+    assert snapshot(seeded_db) == before
+
+
+MOD_INVALID_ANSWERS = [
+    pytest.param("abc\n", id="text"),
+    pytest.param("0\n", id="zero"),
+    pytest.param("3\n", id="out-of-range"),
+    pytest.param("-1\n", id="negative"),
+    pytest.param("1.5\n", id="float"),
+    pytest.param("\n", id="empty-line"),
+    pytest.param("", id="eof"),
+]
+
+
+@xfail_cli
+@pytest.mark.parametrize("answer", MOD_INVALID_ANSWERS)
+def test_mod_duplicate_invalid_selection_shows_friendly_feedback(
+    handler,
+    db_handler: DatabaseHandler,
+    feed_stdin,
+    capsys,
+    answer: str,
+) -> None:
+    for month in (7, 8):
+        db_handler.append_record(
+            rec("Shopping", user_date=datetime(2024, month, 1, tzinfo=UTC))
+        )
+    before = snapshot(db_handler)
+    feed_stdin(answer)
+
+    with handler:
+        handler.run("mod", "Shopping", "Groceries")
+
+    assert_friendly(capsys.readouterr().out, PROMPT_MARKERS)
+    assert snapshot(db_handler) == before

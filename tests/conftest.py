@@ -2,14 +2,18 @@ import io
 import sys
 from collections.abc import Generator
 from datetime import UTC, datetime
+from pathlib import Path
 
 import pytest
 from dateutil.relativedelta import relativedelta
 from tinydb import TinyDB
 from tinydb.storages import MemoryStorage
 
+import sinced.common
+from sinced.commands.command_handler import CommandHandler
+from sinced.common import Context
 from sinced.database import DatabaseHandler
-from sinced.record import Record
+from sinced.record import Record, RecordStatus
 
 
 class TimeProviderStub:
@@ -73,3 +77,91 @@ def precision_to_day():
         return [set_one(record) for record in records]
 
     return setter
+
+
+HELP_MARKERS = (
+    "available commands",
+    "syntax",
+    "usage",
+    "help",
+    "example",
+    "invalid",
+    "unsupported",
+    "not supported",
+    "need to provide",
+    "needs to be",
+    "range 1-",
+    "pick from",
+    "positive",
+    "number",
+    "cancel",
+    "aborted",
+    "no changes",
+    "try ",
+    "cannot",
+)
+
+PROMPT_MARKERS = HELP_MARKERS + (
+    "choose",
+    "select",
+    "not removed",
+    "not modified",
+    "not added",
+    "nothing",
+    "end of input",
+    "eof",
+)
+
+
+def snapshot(db_handler: DatabaseHandler) -> list[dict]:
+    return [record.to_dict() for record in db_handler.all_records()]
+
+
+def assert_friendly(out: str, markers: tuple[str, ...] = HELP_MARKERS) -> None:
+    text = out.lower()
+    assert text.strip(), "expected a user-facing help or error message"
+    assert "traceback" not in text
+    assert "dispatch not implemented" not in text
+    assert "not implemented for type" not in text
+    assert any(marker in text for marker in markers), (
+        f"expected helpful feedback, got:\n{out}"
+    )
+
+
+@pytest.fixture
+def handler(db_handler: DatabaseHandler, tmp_path: Path):
+    old_ctx = sinced.common._ctx
+    sinced.common._ctx = Context(tmp_path)
+    try:
+        yield CommandHandler(db_handler)
+    finally:
+        sinced.common._ctx = old_ctx
+
+
+@pytest.fixture
+def seeded_db(db_handler: DatabaseHandler) -> DatabaseHandler:
+    db_handler.append_record(
+        Record(
+            "Shopping",
+            date_created=FROZEN_NOW,
+            category="todo",
+            user_date=datetime(2024, 7, 1, tzinfo=UTC),
+        )
+    )
+    db_handler.append_record(
+        Record(
+            "Dentist",
+            date_created=FROZEN_NOW,
+            category="home",
+            user_date=datetime(2024, 8, 1, tzinfo=UTC),
+        )
+    )
+    db_handler.append_record(
+        Record(
+            "Done task",
+            date_created=FROZEN_NOW,
+            category="todo",
+            status=RecordStatus.DONE,
+        )
+    )
+    return db_handler

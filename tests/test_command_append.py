@@ -1,12 +1,53 @@
 from datetime import UTC, datetime
 
 import pytest
-from conftest import FROZEN_NOW, TimeProviderStub
+from conftest import (
+    FROZEN_NOW,
+    HELP_MARKERS,
+    PROMPT_MARKERS,
+    TimeProviderStub,
+    assert_friendly,
+    snapshot,
+)
 from dateutil.relativedelta import relativedelta
 
 from sinced.commands.append_record import AppendRecord
 from sinced.database import DatabaseHandler
 from sinced.record import Record
+
+xfail_features = pytest.mark.xfail(
+    strict=True,
+    reason="planned recurring features are not implemented yet",
+)
+xfail_cli = pytest.mark.xfail(
+    strict=True,
+    reason="planned: invalid add input should show friendly help",
+)
+
+
+ADD_INVALID_CLI_CASES = [
+    pytest.param(("add",), id="no-params"),
+    pytest.param(("add", "@todo"), id="category-only"),
+    pytest.param(("add", "-m"), id="flag-only"),
+    pytest.param(("add", "X", "-x"), id="unknown-short-flag"),
+    pytest.param(("add", "X", "-w", "abc"), id="bad-count"),
+    pytest.param(("add", "X", "-w", "0"), id="zero-count"),
+    pytest.param(("add", "X", "-w", "-1"), id="negative-count"),
+    pytest.param(("add", "X", "-m", "2", "extra"), id="recurring-extra"),
+    pytest.param(("add", "X", "31/02/2024"), id="invalid-date"),
+    pytest.param(("add", "X", "2024-12-25"), id="wrong-date-format"),
+    pytest.param(("add", "X", "25/12/2024", "-x"), id="invalid-flag"),
+    pytest.param(("add", "X", "25/12/2024", "--w"), id="double-dash-flag"),
+    pytest.param(("add", "X", "25/12/2024", "-w", "abc"), id="date-bad-count"),
+    pytest.param(("add", "X", "25/12/2024", "-w", "0"), id="date-zero-count"),
+    pytest.param(("add", "X", "25/12/2024", "extra"), id="unexpected-positional"),
+    pytest.param(
+        ("add", "X", "25/12/2024", "-w", "1", "extra"),
+        id="too-many-params",
+    ),
+    pytest.param(("add", "X", "@a", "@b"), id="multiple-categories"),
+    pytest.param(("add", "X", "@"), id="empty-category"),
+]
 
 
 def rec(title: str, **kwargs) -> Record:
@@ -203,3 +244,185 @@ def test_time_provider_stub_is_passed_through(
     AppendRecord(db_handler, "Shopping").execute()
 
     assert db_handler.time_provider is time_stub
+
+
+# --- Planned recurring add without an explicit date.
+
+
+def only_record(db_handler: DatabaseHandler) -> Record:
+    records = list(db_handler.all_records())
+    assert len(records) == 1
+    return records[0]
+
+
+@xfail_features
+@pytest.mark.parametrize(
+    ("flag", "expected_delta"),
+    [
+        ("-d", relativedelta(days=1)),
+        ("-w", relativedelta(weeks=1)),
+        ("-m", relativedelta(months=1)),
+        ("-y", relativedelta(years=1)),
+    ],
+)
+def test_add_recurring_only_anchors_to_creation_date(
+    db_handler: DatabaseHandler,
+    flag: str,
+    expected_delta: relativedelta,
+) -> None:
+    AppendRecord(db_handler, "Pay rent", flag).execute()
+
+    record = only_record(db_handler)
+    assert record.title == "Pay rent"
+    assert record.user_date == FROZEN_NOW
+    assert record.date_created == FROZEN_NOW
+    assert record.recurring_delta == expected_delta
+
+
+@xfail_features
+def test_add_recurring_only_with_count(db_handler: DatabaseHandler) -> None:
+    AppendRecord(db_handler, "Pay rent", "-w", "2").execute()
+
+    record = only_record(db_handler)
+    assert record.user_date == FROZEN_NOW
+    assert record.recurring_delta == relativedelta(weeks=2)
+
+
+@xfail_features
+@pytest.mark.parametrize(
+    "params",
+    [
+        ("Pay rent", "@bills", "-m"),
+        ("@bills", "Pay rent", "-m"),
+        ("Pay rent", "-m", "@bills"),
+    ],
+)
+def test_add_recurring_only_with_category(
+    db_handler: DatabaseHandler,
+    params: tuple[str, ...],
+) -> None:
+    AppendRecord(db_handler, *params).execute()
+
+    record = only_record(db_handler)
+    assert record.title == "Pay rent"
+    assert record.category == "bills"
+    assert record.user_date == FROZEN_NOW
+    assert record.recurring_delta == relativedelta(months=1)
+
+
+@xfail_features
+def test_add_recurring_only_with_category_and_count(
+    db_handler: DatabaseHandler,
+) -> None:
+    AppendRecord(db_handler, "@bills", "Pay rent", "-w", "2").execute()
+
+    record = only_record(db_handler)
+    assert record.title == "Pay rent"
+    assert record.category == "bills"
+    assert record.user_date == FROZEN_NOW
+    assert record.recurring_delta == relativedelta(weeks=2)
+
+
+@xfail_features
+def test_add_recurring_only_without_title_is_rejected(
+    db_handler: DatabaseHandler,
+) -> None:
+    with pytest.raises(ValueError) as exc_info:
+        AppendRecord(db_handler, "-m").execute()
+
+    message = str(exc_info.value).lower()
+    assert "add" in message
+    assert "syntax" in message or "name" in message
+    assert list(db_handler.all_records()) == []
+
+
+@xfail_features
+@pytest.mark.parametrize(
+    ("flag", "value"),
+    [
+        ("-m", "abc"),
+        ("-w", "1.5"),
+        ("-d", "0"),
+        ("-y", "-1"),
+    ],
+)
+def test_add_recurring_only_rejects_invalid_count(
+    db_handler: DatabaseHandler,
+    flag: str,
+    value: str,
+) -> None:
+    with pytest.raises(ValueError) as exc_info:
+        AppendRecord(db_handler, "Pay rent", flag, value).execute()
+
+    message = str(exc_info.value).lower()
+    assert (
+        "needs to be a number" in message or "needs to be a positive number" in message
+    )
+    if value in ("0", "-1"):
+        assert "positive" in message
+    assert list(db_handler.all_records()) == []
+
+
+@xfail_features
+@pytest.mark.parametrize("flag", ["-x", "-z"])
+def test_add_recurring_only_rejects_unknown_flag(
+    db_handler: DatabaseHandler,
+    flag: str,
+) -> None:
+    with pytest.raises(ValueError) as exc_info:
+        AppendRecord(db_handler, "Pay rent", flag).execute()
+
+    message = str(exc_info.value).lower()
+    assert "flag" in message
+    assert flag[1:] in message
+    assert list(db_handler.all_records()) == []
+
+
+@xfail_features
+def test_add_recurring_only_with_category_rejects_invalid_count(
+    db_handler: DatabaseHandler,
+) -> None:
+    with pytest.raises(ValueError) as exc_info:
+        AppendRecord(db_handler, "Pay rent", "@bills", "-w", "abc").execute()
+
+    message = str(exc_info.value).lower()
+    assert (
+        "needs to be a number" in message or "needs to be a positive number" in message
+    )
+    assert list(db_handler.all_records()) == []
+
+
+@xfail_cli
+@pytest.mark.parametrize("args", ADD_INVALID_CLI_CASES)
+def test_add_invalid_cli_input_shows_help_and_changes_nothing(
+    handler,
+    seeded_db: DatabaseHandler,
+    feed_stdin,
+    capsys,
+    args: tuple[str, ...],
+) -> None:
+    before = snapshot(seeded_db)
+    feed_stdin("n\n")
+
+    with handler:
+        handler.run(*args)
+
+    assert_friendly(capsys.readouterr().out, HELP_MARKERS)
+    assert snapshot(seeded_db) == before
+
+
+@xfail_cli
+def test_add_duplicate_prompt_eof_is_handled_without_traceback(
+    handler,
+    seeded_db: DatabaseHandler,
+    feed_stdin,
+    capsys,
+) -> None:
+    before = snapshot(seeded_db)
+    feed_stdin("")
+
+    with handler:
+        handler.run("add", "Shopping")
+
+    assert_friendly(capsys.readouterr().out, PROMPT_MARKERS)
+    assert snapshot(seeded_db) == before
