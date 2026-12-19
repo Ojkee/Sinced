@@ -18,7 +18,6 @@
 - [ ] `scd log -o` should log every overdue task
 - [ ] change `print`s into out_stream in every functions
 - [ ] change `input`s into in_stream in every functions
-- [ ] catch RecordSyntaxError in CommandHandler
 - [ ] GUI in `Bold Outline Flat Color Cel Shading` style
 - [ ] TUI/GUI/CLI separate installers/deinstallers
 - [ ] Daily/Weekly Habit tracker with option to change history
@@ -31,6 +30,7 @@
 
 ## Done
 
+- [x] catch RecordSyntaxError in CommandHandler
 - [x] replacing date parses date but replaces the name
 - [x] creating task with 31th day in month with recurring monthy, for 30-day months `user_date` will shrink to 30th day
 - [x] change `print`s into out_stream in all commands

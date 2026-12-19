@@ -480,9 +480,8 @@ def test_add_invalid_value_propagates_error_and_changes_nothing(
 ) -> None:
     before = snapshot(seeded_db)
 
-    with pytest.raises(ValueError):
-        with handler:
-            handler.run(*args)
+    with pytest.raises(ValueError), handler:
+        handler.run(*args)
 
     assert snapshot(seeded_db) == before
 
@@ -514,8 +513,7 @@ def test_add_duplicate_prompt_eof_propagates(
     before = snapshot(seeded_db)
     feed_stdin("")
 
-    with pytest.raises(EOFError):
-        with handler:
-            handler.run("add", "Shopping")
+    with pytest.raises(EOFError), handler:
+        handler.run("add", "Shopping")
 
     assert snapshot(seeded_db) == before

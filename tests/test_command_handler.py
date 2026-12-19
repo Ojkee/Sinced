@@ -240,10 +240,9 @@ def test_undo_after_noop_command_propagates_error(
     before = snapshot(seeded_db)
     feed_stdin(stdin)
 
-    with pytest.raises(exc_type):
-        with handler:
-            for args in commands:
-                handler.run(*args)
-            handler.run("undo")
+    with pytest.raises(exc_type), handler:
+        for args in commands:
+            handler.run(*args)
+        handler.run("undo")
 
     assert snapshot(seeded_db) == before
