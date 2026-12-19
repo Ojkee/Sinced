@@ -2,61 +2,24 @@
 
 ## Critical
 
-- [ ] `rem <title>` deletes ALL matching records with no confirmation,
-      should ask which tasks should be removed
-- [ ] `add` help documents `DD/MM/YYYY`, but the 4-param branch parses with `fromisoformat`
-  - Example: the documented syntax in the help text does not actually parse in that branch
-  - `src/sinced/commands/append_record.py` (help) vs `src/sinced/record.py` (`of_params`)
-- [ ] `add` sets `_new_record` unconditionally, even when a duplicate is rejected
-  - Example: reject a duplicate title, then run `undo` -> it tries to delete a record that was never added
-  - `src/sinced/commands/append_record.py`
-
 ## High
 
-- [ ] Incomplete commands crash with a placeholder error instead of a helpful message
-  - Example: `add @category` (no title) raises `ValueError: INVALID INPUT - TODO: make helper msg`
-  - Show a friendly syntax hint instead
-  - `src/sinced/record.py` (`of_params`)
-- [ ] `mod` help documents `mod status`, but the grammar requires `[title, option_param, *_]`
-  - Example: `mod status` is unreachable as documented; help and code disagree
-  - `src/sinced/commands/modify_record.py` [ ] Typos in user-facing error messages
-  - Examples: "Syntax for mod command", "in not a valid RecordStatus"
-  - `src/sinced/commands/modify_record.py`, `src/sinced/record.py` (`RecordStatus.from_str`)
 - [ ] No argument parsing anywhere: raw `sys.argv[1:]` goes straight to `match`
   - Example: typos and bad input surface as raw tracebacks instead of friendly messages
   - `src/sinced/__main__.py`
-- [ ] `print_and_pick` numbers items from 0 but prompts "pick one (enter number)"
-  - Example: a user typing `1` to pick the first item gets the second one instead
-  - The range error message is also off-by-one: says `0-{len}` instead of `0-{len-1}`
-  - `src/sinced/commands/commands_util.py`
-- [ ] `filter_by(str)` uses `db.get` (max 1 result), so the multi-record `print_and_pick` branch is unreachable by title
-  - Example: a user with two similarly-titled records never sees the disambiguation prompt
-  - `src/sinced/database/handler.py`
-- [ ] Help text omissions and naming issues
-  - Example: `rem all` exists in code but is not listed in help; internal name typo `command_builer`
-  - `src/sinced/commands/remove_records.py`, `src/sinced/commands/command_handler.py`
 
 ## Medium
 
 - [ ] Allow recurring records without an explicit date
   - Example: `add pay rent -m` should anchor the recurrence to the record's creation date; today `of_params` rejects the missing date
   - `src/sinced/record.py` (`of_params`, `next_appearance`)
-- [ ] Combine parameters in `log` (only the first one is used today)
-  - Example: `log @birthdays -w` should show birthday records whose next appearance falls in the current week
-  - `src/sinced/commands/log_records.py`
 - [ ] Add `import` command: load records into the database from a file
 - [ ] Add `export` command: dump the database to a file
 
 ## Low
 
-- [ ] When logging a category, print only name + deadline per record (the `@category` suffix is redundant then)
-- [ ] Default `log` to 'ongoing' when options other than status are given (e.g. `log -w`, `log @cat`), unless a status is passed explicitly
-  - (The plain `log` with no options case is already done - see Done)
 - [ ] REPL mode: keep the app open in a command loop instead of running one command and exiting
 - [ ] Show a confirmation after `add` (e.g. `Added: X [ongoing]`) so the user knows the record was saved
-- [ ] `undo` on empty history raises `IndexError`
-  - Example: run `undo` twice -> second one crashes with a traceback instead of a friendly message
-  - `src/sinced/commands/command_handler.py`
 - [ ] `help <cmd>` builds the command object from user-supplied args just to print help text
   - Example: `help add name 25/12` constructs an `AppendRecord` with those args; harmless today, but any future constructor side-effect (parsing, prompts) would be triggered
   - `src/sinced/commands/command_handler.py`
@@ -66,10 +29,25 @@
 
 ## Done
 
+- [x] `rem <title>` deletes only that record; asks for confirmation when removing many/all or selecting among duplicate titles (1-based listing, spaces/commas/`-all`)
+- [x] `add` help and implementation both accept `DD/MM/YYYY` in the recurring 4-param branch
+- [x] `add` sets `_new_record` only when a record was actually appended
+- [x] Incomplete `add` shows a helpful syntax message instead of a placeholder
+- [x] `mod` help documents `mod name status`
+- [x] Fixed user-facing typos (`Syntax`, `is not a valid RecordStatus`)
+- [x] `print_and_pick` uses 1-based numbering and correct range validation
+- [x] `filter_by(str)` returns all records with the title
+- [x] Help mentions `rem all`; internal `command_builer` typo fixed
+- [x] `rem all` / `REMOVE!` and category/status removals list records and ask for confirmation
+- [x] `undo` on empty history prints a friendly message
+- [x] `log` combines parameters (intersection, e.g. `log @health -w`)
+- [x] Logging by category omits the redundant category suffix
+- [x] `log` with no parameters logs all records (aligned with README)
+- [x] Duplicate records are updated/removed one at a time; undo restores only actually changed records
+- [x] Recurring count must be a positive number; zero/negative deltas no longer loop forever
 - [x] Fix RecordDate.valid to recognize full and short date formats
 - [x] Tests for commands
 - [x] resolved deprecation warning from datetime: parsing date without providing year
-- [x] log only 'ongoing' when no option provided
 - [x] add `utc_now()` factory and time provider protocol to common
 - [x] Implement help command
 - [x] Handling DD/MM/YYYY date format

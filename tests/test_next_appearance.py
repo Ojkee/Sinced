@@ -126,3 +126,22 @@ def test_next_appearance_without_recurrence_returns_self() -> None:
     result = record.next_appearance(time_now=tp)
 
     assert result is record
+
+
+@pytest.mark.parametrize(
+    "delta",
+    [relativedelta(), relativedelta(months=-1), relativedelta(days=-2)],
+)
+def test_next_appearance_with_non_positive_delta_returns_self(
+    delta: relativedelta,
+) -> None:
+    record = Record(
+        "task",
+        user_date=datetime(2024, 1, 1, tzinfo=UTC),
+        recurring_delta=delta,
+    )
+    tp = TimeProviderStub(datetime(2024, 6, 15, tzinfo=UTC))
+
+    result = record.next_appearance(time_now=tp)
+
+    assert result is record

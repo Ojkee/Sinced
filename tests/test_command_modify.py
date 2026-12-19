@@ -104,7 +104,7 @@ def test_mod_missing_title_prints_no_records(
 
 def test_mod_no_params_raises(db_handler: DatabaseHandler) -> None:
     with pytest.raises(
-        ValueError, match=r"Syndax for mod command: `mod <title> <new option>`"
+        ValueError, match=r"Syntax for mod command: `mod <title> <new option>`"
     ):
         mod(db_handler)
 
@@ -113,7 +113,7 @@ def test_mod_single_param_raises(db_handler: DatabaseHandler) -> None:
     db_handler.append_record(rec("Shopping"))
 
     with pytest.raises(
-        ValueError, match=r"Syndax for mod command: `mod <title> <new option>`"
+        ValueError, match=r"Syntax for mod command: `mod <title> <new option>`"
     ):
         mod(db_handler, "Shopping")
 
@@ -150,3 +150,43 @@ def test_mod_short_date_reschedules(db_handler: DatabaseHandler) -> None:
     record = records(db_handler)[0]
     assert record.title == "Shopping"
     assert record.user_date == datetime(2024, 12, 25, tzinfo=UTC)
+
+
+def test_mod_date_undo_restores_previous_deadline(
+    db_handler: DatabaseHandler,
+) -> None:
+    db_handler.append_record(
+        rec("Shopping", user_date=datetime(2024, 7, 1, tzinfo=UTC))
+    )
+
+    cmd = mod(db_handler, "Shopping", "25/12/2024")
+    cmd.undo()
+
+    assert records(db_handler)[0].user_date == datetime(2024, 7, 1, tzinfo=UTC)
+
+
+def test_mod_duplicate_title_picks_numbered_record(
+    db_handler: DatabaseHandler,
+    feed_stdin,
+    capsys,
+) -> None:
+    db_handler.append_record(
+        rec("Shopping", user_date=datetime(2024, 7, 1, tzinfo=UTC))
+    )
+    db_handler.append_record(
+        rec("Shopping", user_date=datetime(2024, 8, 1, tzinfo=UTC))
+    )
+    feed_stdin("2\n")
+
+    cmd = mod(db_handler, "Shopping", "Groceries")
+
+    out = capsys.readouterr().out
+    assert "[1] - Shopping - 01/07/2024" in out
+    assert "[2] - Shopping - 01/08/2024" in out
+    assert [(r.title, r.user_date) for r in records(db_handler)] == [
+        ("Shopping", datetime(2024, 7, 1, tzinfo=UTC)),
+        ("Groceries", datetime(2024, 8, 1, tzinfo=UTC)),
+    ]
+
+    cmd.undo()
+    assert [r.title for r in records(db_handler)] == ["Shopping", "Shopping"]

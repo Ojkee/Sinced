@@ -41,6 +41,7 @@ log name                              # logs records with name
 log -[d/w/m/y]                        # logs records in day/week/month/year
 log @category                         # logs records from category
 log status                            # logs records with status
+log @category -w                      # combines parameters (intersection)
 ```
 
 ### MODIFY
@@ -49,17 +50,21 @@ log status                            # logs records with status
 mod name new_name                     # modifies name
 mod name @category                    # modifies category
 mod name DD/MM/YYYY                   # modifies deadline
-mod status                            # modifies status
+mod name status                       # modifies status
 ```
 
 ### REMOVE
 
 ```bash
-REMOVE!                               # removes all
-rem name                              # removes by name
-rem @category                         # removes all from category
-rem status                            # removes all by status
+REMOVE!                               # removes all (asks for confirmation)
+rem all                               # removes all (asks for confirmation)
+rem name                              # removes by name; asks which if titles repeat
+rem @category                         # removes all from category (lists and confirms)
+rem status                            # removes all by status (lists and confirms)
 ```
+
+When multiple records share a title, they are listed as `[index] - record`.
+Pick a single number, several numbers separated by spaces or commas, or `-all`.
 
 ### Undo
 

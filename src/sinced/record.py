@@ -32,7 +32,7 @@ class RecordStatus(Enum):
         for member in cls:
             if status == member.value or status == member.name:
                 return member
-        raise ValueError(f"{status!r} in not a valid RecordStatus")
+        raise ValueError(f"{status!r} is not a valid RecordStatus")
 
     def __str__(self) -> str:
         return self.value
@@ -68,9 +68,9 @@ class RecordDate:
     time_provider: TimeProvider = utc_now
 
     @classmethod
-    def valid(cls, date: str) -> bool:
+    def valid(cls, date: str, time_now: TimeProvider | None = None) -> bool:
         try:
-            cls.parse(date, cls.time_provider)
+            cls.parse(date, time_now)
         except ValueError:
             return False
 
@@ -188,6 +188,9 @@ class Record:
                 except ValueError:
                     err_msg = f"Value after {flag} needs to be a number"
                     raise ValueError(err_msg) from None
+                if n <= 0:
+                    err_msg = f"Value after {flag} needs to be a positive number"
+                    raise ValueError(err_msg)
                 delta = make_delta(flag[1:], n)
                 user_date = RecordDate.parse(user_date_str, time_now)
                 return Record(
@@ -197,13 +200,18 @@ class Record:
                     recurring_delta=delta,
                 )
             case _:
-                raise ValueError("INVALID INPUT - TODO: make helper msg")
+                raise ValueError(
+                    "Syntax for add command: "
+                    "`add name [@category] [DD/MM/YYYY] [-d|-w|-m|-y [number]]`"
+                )
 
     def next_appearance(
         self,
         time_now: TimeProvider | None = None,
     ) -> Record:
         if not self.recurring_delta or not self.user_date:
+            return self
+        if self.user_date + self.recurring_delta <= self.user_date:
             return self
 
         anchor = self.user_date

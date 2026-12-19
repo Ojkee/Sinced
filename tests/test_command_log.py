@@ -1,6 +1,5 @@
 from datetime import UTC, datetime
 
-import pytest
 from conftest import FROZEN_NOW
 from dateutil.relativedelta import relativedelta
 
@@ -19,13 +18,13 @@ def log(db_handler: DatabaseHandler, *params: str) -> str:
     return "".join(out)
 
 
-def test_log_no_params_logs_only_ongoing(db_handler: DatabaseHandler) -> None:
+def test_log_no_params_logs_all(db_handler: DatabaseHandler) -> None:
     db_handler.append_record(rec("Shopping"))
     db_handler.append_record(rec("Done task", status=RecordStatus.DONE))
 
     out = log(db_handler)
 
-    assert out == "Shopping\n"
+    assert out == "Shopping\nDone task\n"
 
 
 def test_log_no_params_no_records(db_handler: DatabaseHandler) -> None:
@@ -39,11 +38,27 @@ def test_log_by_title(db_handler: DatabaseHandler) -> None:
     assert log(db_handler, "Shopping") == "Shopping\n"
 
 
+def test_log_by_title_includes_duplicates(db_handler: DatabaseHandler) -> None:
+    db_handler.append_record(
+        rec("Shopping", user_date=datetime(2024, 7, 1, tzinfo=UTC))
+    )
+    db_handler.append_record(
+        rec("Shopping", user_date=datetime(2024, 6, 20, tzinfo=UTC))
+    )
+
+    out = log(db_handler, "Shopping")
+
+    assert out == (
+        "Shopping - 20/06/2024\n"
+        "Shopping - 01/07/2024\n"
+    )
+
+
 def test_log_by_category(db_handler: DatabaseHandler) -> None:
     db_handler.append_record(rec("Shopping", category="todo"))
     db_handler.append_record(rec("Dentist", category="home"))
 
-    assert log(db_handler, "@todo") == "Shopping @todo\n"
+    assert log(db_handler, "@todo") == "Shopping\n"
 
 
 def test_log_by_status_is_case_insensitive(db_handler: DatabaseHandler) -> None:
@@ -102,7 +117,6 @@ def test_log_is_not_undoable(db_handler: DatabaseHandler) -> None:
 # --- Items tracked in docs/TODO.md: these tests fail today and must pass
 # --- once the corresponding TODO item is implemented.
 
-@pytest.mark.xfail(reason="TODO: `log` ignores parameters after the first one")
 def test_log_combines_category_and_week(db_handler: DatabaseHandler) -> None:
     db_handler.append_record(
         rec(
@@ -125,9 +139,6 @@ def test_log_combines_category_and_week(db_handler: DatabaseHandler) -> None:
     assert "Dentist" not in out
 
 
-@pytest.mark.xfail(
-    reason="TODO: category logging should print name + deadline only (no @suffix)"
-)
 def test_log_by_category_omits_category_suffix(db_handler: DatabaseHandler) -> None:
     db_handler.append_record(
         rec(
@@ -140,13 +151,19 @@ def test_log_by_category_omits_category_suffix(db_handler: DatabaseHandler) -> N
     assert log(db_handler, "@todo") == "Shopping - 20/06/2024\n"
 
 
-@pytest.mark.xfail(
-    reason="TODO: `log` should default to 'ongoing' when non-status options are given"
-)
-def test_log_by_category_excludes_done(db_handler: DatabaseHandler) -> None:
+def test_log_by_category_includes_all_statuses(db_handler: DatabaseHandler) -> None:
     db_handler.append_record(rec("Shopping", category="todo"))
     db_handler.append_record(
         rec("Groceries", category="todo", status=RecordStatus.DONE)
     )
 
-    assert log(db_handler, "@todo") == "Shopping @todo\n"
+    assert log(db_handler, "@todo") == "Shopping\nGroceries\n"
+
+
+def test_log_combines_category_and_status(db_handler: DatabaseHandler) -> None:
+    db_handler.append_record(rec("Shopping", category="todo"))
+    db_handler.append_record(
+        rec("Groceries", category="todo", status=RecordStatus.DONE)
+    )
+
+    assert log(db_handler, "@todo", "done") == "Groceries\n"

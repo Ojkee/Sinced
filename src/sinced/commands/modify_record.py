@@ -21,7 +21,7 @@ class ModifyRecord(CommandPattern):
                 option = self._db_handler.option_of_param(option_param)
                 records = self._db_handler.filter_by(title)
             case _:
-                err_msg = "Syndax for mod command: `mod <title> <new option>`"
+                err_msg = "Syntax for mod command: `mod <title> <new option>`"
                 raise ValueError(err_msg)
 
         match records:
@@ -48,7 +48,7 @@ class ModifyRecord(CommandPattern):
 mod name new_name   # modifies name
 mod name @category  # modifies category
 mod name DD/MM/YYYY # modifies deadline
-mod status          # modifies status
+mod name status     # modifies status
 """
 
     def _save_replace(self, old: Record, option: Any) -> None:

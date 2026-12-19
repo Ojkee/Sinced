@@ -50,13 +50,13 @@ class CommandHandler:
             self._handle_help(*rest)
             return
 
-        command_builer = self._commands.get(command_name, None)
-        if command_builer is None:
+        command_builder = self._commands.get(command_name, None)
+        if command_builder is None:
             print(f"There is no command named `{command_name}`")
             print(f"Available commands: {_format_commands(self._commands)}")
             return
 
-        command = command_builer(*rest)
+        command = command_builder(*rest)
         command.execute()
         self.history.push(command)
 
@@ -92,7 +92,9 @@ class _CommandHistoryManager:
         with open(self._history_path, "ab") as history:
             pickle.dump(cmd, history)
 
-    def pop(self) -> CommandPattern:
+    def pop(self) -> CommandPattern | None:
+        if not self._history_path.exists():
+            return None
         cmds: list[CommandPattern] = []
         with open(self._history_path, "rb") as history:
             try:
@@ -100,6 +102,8 @@ class _CommandHistoryManager:
                     cmds.append(pickle.load(history))
             except EOFError:
                 pass
+        if not cmds:
+            return None
         last = cmds.pop()
         with open(self._history_path, "wb") as history:
             for cmd in cmds:
@@ -115,6 +119,9 @@ class _Undo(CommandPattern):
 
     def execute(self):
         cmd = self._history.pop()
+        if cmd is None:
+            print("Nothing to undo")
+            return
         cmd.undo()
 
     def undo(self) -> None:

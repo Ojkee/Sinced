@@ -63,6 +63,21 @@ def test_help_unknown_command(handler, capsys) -> None:
     assert "Available commands:" in out
 
 
+def test_help_rem_documents_rem_all(handler, capsys) -> None:
+    handler.run("help", "rem")
+
+    out = capsys.readouterr().out
+    assert "rem all" in out
+
+
+def test_help_mod_documents_status_with_title(handler, capsys) -> None:
+    handler.run("help", "mod")
+
+    out = capsys.readouterr().out
+    assert "mod name status" in out
+    assert "mod status" not in out
+
+
 def test_run_add_appends_record(handler, db_handler) -> None:
     handler.run("add", "Shopping")
 
@@ -79,6 +94,17 @@ def test_run_undo_reverses_add(handler, db_handler) -> None:
     handler.run("add", "Shopping")
     handler.run("undo")
 
+    assert list(db_handler.all_records()) == []
+
+
+def test_run_undo_is_stackable(handler, db_handler) -> None:
+    handler.run("add", "Shopping")
+    handler.run("add", "Dentist")
+
+    handler.run("undo")
+    assert [r.title for r in db_handler.all_records()] == ["Shopping"]
+
+    handler.run("undo")
     assert list(db_handler.all_records()) == []
 
 
@@ -118,8 +144,17 @@ def test_context_manager_propagates_other_errors(handler) -> None:
         raise KeyError("boom")
 
 
-@pytest.mark.xfail(reason="TODO: `undo` on empty history raises IndexError")
 def test_undo_on_empty_history_prints_friendly_message(handler, capsys) -> None:
     handler.run("undo")
 
-    assert capsys.readouterr().out.strip() != ""
+    assert capsys.readouterr().out == "Nothing to undo\n"
+
+
+def test_undo_twice_prints_nothing_to_undo(handler, db_handler, capsys) -> None:
+    handler.run("add", "Shopping")
+    handler.run("undo")
+    capsys.readouterr()
+
+    handler.run("undo")
+
+    assert capsys.readouterr().out == "Nothing to undo\n"

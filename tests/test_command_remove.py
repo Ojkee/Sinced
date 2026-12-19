@@ -36,18 +36,62 @@ def test_rem_by_title_removes_matching_record(db_handler: DatabaseHandler) -> No
     assert titles(db_handler) == ["Dentist"]
 
 
-def test_rem_by_category(db_handler: DatabaseHandler) -> None:
+def test_rem_missing_title_prints_no_records(
+    db_handler: DatabaseHandler, capsys
+) -> None:
+    db_handler.append_record(rec("Shopping"))
+
+    cmd = rem(db_handler, "Ghost")
+
+    assert capsys.readouterr().out == "No records found\n"
+    with pytest.raises(RuntimeError, match="No task was removed, cannot `undo`"):
+        cmd.undo()
+
+
+def test_rem_by_category_confirms_and_lists_records(
+    db_handler: DatabaseHandler, feed_stdin, capsys
+) -> None:
     db_handler.append_record(rec("Shopping", category="todo"))
     db_handler.append_record(rec("Rent", category="home"))
+    feed_stdin("y\n")
 
     rem(db_handler, "@todo")
 
+    out = capsys.readouterr().out
+    assert "Are you sure you want to remove these records" in out
+    assert "[1] - Shopping @todo" in out
     assert titles(db_handler) == ["Rent"]
 
 
-def test_rem_by_status_is_case_insensitive(db_handler: DatabaseHandler) -> None:
+def test_rem_by_category_declined_keeps_records(
+    db_handler: DatabaseHandler, feed_stdin
+) -> None:
+    db_handler.append_record(rec("Shopping", category="todo"))
+    feed_stdin("n\n")
+
+    cmd = rem(db_handler, "@todo")
+
+    assert titles(db_handler) == ["Shopping"]
+    with pytest.raises(RuntimeError, match="No task was removed, cannot `undo`"):
+        cmd.undo()
+
+
+def test_rem_by_category_no_matches_prints_no_records(
+    db_handler: DatabaseHandler, capsys
+) -> None:
+    db_handler.append_record(rec("Shopping", category="home"))
+
+    rem(db_handler, "@todo")
+
+    assert capsys.readouterr().out == "No records found\n"
+
+
+def test_rem_by_status_is_case_insensitive(
+    db_handler: DatabaseHandler, feed_stdin
+) -> None:
     db_handler.append_record(rec("Shopping"))
     db_handler.append_record(rec("Dentist", status=RecordStatus.DONE))
+    feed_stdin("yes\n")
 
     rem(db_handler, "done")
 
@@ -55,7 +99,7 @@ def test_rem_by_status_is_case_insensitive(db_handler: DatabaseHandler) -> None:
 
 
 def test_rem_all_with_yes_deletes_everything(
-    db_handler: DatabaseHandler, feed_stdin
+    db_handler: DatabaseHandler, feed_stdin, capsys
 ) -> None:
     db_handler.append_record(rec("Shopping"))
     db_handler.append_record(rec("Dentist"))
@@ -63,6 +107,10 @@ def test_rem_all_with_yes_deletes_everything(
 
     rem(db_handler, "all")
 
+    out = capsys.readouterr().out
+    assert "Are you sure you want to remove these records" in out
+    assert "[1] - Shopping" in out
+    assert "[2] - Dentist" in out
     assert titles(db_handler) == []
 
 
@@ -105,16 +153,77 @@ def test_rem_undo_without_removal_raises(db_handler: DatabaseHandler) -> None:
         cmd.undo()
 
 
-@pytest.mark.xfail(reason="Program should j")
-def test_rem_title_undo_restores_all_duplicates(db_handler: DatabaseHandler) -> None:
-    db_handler.append_record(
-        rec("Shopping", user_date=datetime(2024, 7, 1, tzinfo=UTC))
-    )
-    db_handler.append_record(
-        rec("Shopping", user_date=datetime(2024, 8, 1, tzinfo=UTC))
-    )
+def _add_duplicates(db_handler: DatabaseHandler) -> None:
+    for month in (7, 8, 9):
+        db_handler.append_record(
+            rec("Shopping", user_date=datetime(2024, month, 1, tzinfo=UTC))
+        )
+
+
+def test_rem_duplicate_title_prompts_and_removes_selected(
+    db_handler: DatabaseHandler, feed_stdin, capsys
+) -> None:
+    _add_duplicates(db_handler)
+    feed_stdin("1\n")
 
     cmd = rem(db_handler, "Shopping")
-    cmd.undo()
 
-    assert len(titles(db_handler)) == 2
+    out = capsys.readouterr().out
+    assert "[1] - Shopping - 01/07/2024" in out
+    assert "[2] - Shopping - 01/08/2024" in out
+    assert "[3] - Shopping - 01/09/2024" in out
+    remaining = list(db_handler.all_records())
+    assert [(r.title, r.user_date) for r in remaining] == [
+        ("Shopping", datetime(2024, 8, 1, tzinfo=UTC)),
+        ("Shopping", datetime(2024, 9, 1, tzinfo=UTC)),
+    ]
+
+    cmd.undo()
+    assert len(titles(db_handler)) == 3
+
+
+@pytest.mark.parametrize(
+    "answer",
+    ["1 3\n", "1,3\n", "3, 1\n", "3 1 3\n"],
+)
+def test_rem_duplicate_title_accepts_multiple_numbers(
+    db_handler: DatabaseHandler, feed_stdin, answer: str
+) -> None:
+    _add_duplicates(db_handler)
+    feed_stdin(answer)
+
+    cmd = rem(db_handler, "Shopping")
+
+    remaining = list(db_handler.all_records())
+    assert [(r.title, r.user_date) for r in remaining] == [
+        ("Shopping", datetime(2024, 8, 1, tzinfo=UTC)),
+    ]
+
+    cmd.undo()
+    assert len(titles(db_handler)) == 3
+
+
+def test_rem_duplicate_title_all_answer_removes_all(
+    db_handler: DatabaseHandler, feed_stdin
+) -> None:
+    _add_duplicates(db_handler)
+    feed_stdin("-all\n")
+
+    cmd = rem(db_handler, "Shopping")
+
+    assert titles(db_handler) == []
+    cmd.undo()
+    assert len(titles(db_handler)) == 3
+
+
+@pytest.mark.parametrize("answer", ["0\n", "4\n", "abc\n", "\n"])
+def test_rem_duplicate_title_invalid_selection_raises(
+    db_handler: DatabaseHandler, feed_stdin, answer: str
+) -> None:
+    _add_duplicates(db_handler)
+    feed_stdin(answer)
+
+    with pytest.raises(ValueError, match="range 1-3"):
+        rem(db_handler, "Shopping")
+
+    assert len(titles(db_handler)) == 3

@@ -21,15 +21,17 @@ class AppendRecord(CommandPattern):
         )
         new_record.category = RecordCategory(category).value
 
-        x = "y"
         similar_record = self._record_with_similar_title(new_record.title)
         if similar_record is not None:
-            x = input(
+            answer = input(
                 f"Found record with similar title: `{similar_record.title}`\n\tAdd anyway? [y/N]? "
             )
-        if x == "y":
+            add_record = answer.strip().lower() in ("y", "yes")
+        else:
+            add_record = True
+        if add_record:
             self._db_handler.append_record(new_record)
-        self._new_record = new_record
+            self._new_record = new_record
 
     def undo(self) -> None:
         if self._new_record is None:
@@ -53,7 +55,7 @@ add name DD/MM/YYYY -[d/w/m/y] number # adds recurring record, number is optiona
             if record.title == title:
                 return record
             if (
-                len(record.title) > ctx.spelling_distance_min_word_len
+                len(record.title) >= ctx.spelling_distance_min_word_len
                 and levenshtein(record.title, title) <= ctx.spelling_distance
             ):
                 return record

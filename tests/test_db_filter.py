@@ -1,5 +1,6 @@
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import UTC, datetime
 
 import pytest
 from conftest import FROZEN_NOW
@@ -32,6 +33,19 @@ CASES: list[Case] = [
         ],
         param="C",
         expected=[rec("C")],
+    ),
+    Case(
+        name="By Name with duplicates",
+        all_records=[
+            rec("A", user_date=FROZEN_NOW + relativedelta(days=1)),
+            rec("B"),
+            rec("A", user_date=FROZEN_NOW + relativedelta(days=2)),
+        ],
+        param="A",
+        expected=[
+            rec("A", user_date=FROZEN_NOW + relativedelta(days=1)),
+            rec("A", user_date=FROZEN_NOW + relativedelta(days=2)),
+        ],
     ),
     Case(
         name="By Category",
@@ -124,3 +138,70 @@ def test_db_filtering(
     option = db_handler.option_of_param(case.param)
     result = db_handler.filter_by(option)
     assert result == expected
+
+
+def test_db_filter_all_combines_criteria(db_handler: DatabaseHandler) -> None:
+    db_handler.append_record(
+        rec(
+            "A",
+            category="foo",
+            user_date=datetime(2024, 6, 18, tzinfo=UTC),
+        )
+    )
+    db_handler.append_record(
+        rec(
+            "B",
+            category="foo",
+            user_date=datetime(2024, 8, 1, tzinfo=UTC),
+        )
+    )
+    db_handler.append_record(
+        rec(
+            "C",
+            category="bar",
+            user_date=datetime(2024, 6, 18, tzinfo=UTC),
+        )
+    )
+
+    result = db_handler.filter_by_all(
+        db_handler.option_of_param("@foo"),
+        db_handler.option_of_param("-w"),
+    )
+
+    assert result == [
+        rec(
+            "A",
+            category="foo",
+            user_date=datetime(2024, 6, 18, tzinfo=UTC),
+        )
+    ]
+
+
+def test_filter_by_unsupported_type_raises(db_handler: DatabaseHandler) -> None:
+    with pytest.raises(NotImplementedError, match="Log dispatch not implemented"):
+        db_handler.filter_by(object())
+
+
+def test_drop_by_record_removes_only_one_duplicate(
+    db_handler: DatabaseHandler,
+) -> None:
+    db_handler.append_record(rec("Shopping"))
+    db_handler.append_record(rec("Shopping"))
+
+    db_handler.drop_by(rec("Shopping"))
+
+    assert [r.title for r in db_handler.all_records()] == ["Shopping"]
+
+
+def test_replace_record_updates_only_one_duplicate(
+    db_handler: DatabaseHandler,
+) -> None:
+    first = rec("Shopping", user_date=datetime(2024, 7, 1, tzinfo=UTC))
+    second = rec("Shopping", user_date=datetime(2024, 8, 1, tzinfo=UTC))
+    db_handler.append_record(first)
+    db_handler.append_record(second)
+    replacement = rec("Groceries", user_date=datetime(2024, 8, 1, tzinfo=UTC))
+
+    db_handler.replace_record(second, replacement)
+
+    assert list(db_handler.all_records()) == [first, replacement]

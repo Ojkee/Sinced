@@ -45,7 +45,10 @@ class DatabaseHandler:
     def option_of_param(self, param: str) -> Any:
         validators = [
             (RecordCategory.valid, lambda c: RecordCategory(c)),
-            (RecordDate.valid, lambda d: RecordDate.parse(d, self._now_fn)),
+            (
+                lambda d: RecordDate.valid(d, self._now_fn),
+                lambda d: RecordDate.parse(d, self._now_fn),
+            ),
             (RecordStatus.valid, lambda s: RecordStatus.from_str(s)),
             (lambda f: f in ["-y", "-m", "-w", "-d"], lambda f: make_delta(f[1])),
         ]
@@ -58,7 +61,7 @@ class DatabaseHandler:
     def filter_by_all(self, *criteria: object) -> list[Record]:
         records: list[Record] = list(self.all_records())
         for crit in criteria:
-            matched = set(self.filter_by(crit))
+            matched = self.filter_by(crit)
             records = [r for r in records if r in matched]
         return records
 
@@ -70,11 +73,8 @@ class DatabaseHandler:
     @filter_by.register
     def _(self, title: str) -> list[Record]:
         record_q = Query()
-        record = self._db.get(record_q.title == title)
-        assert not isinstance(record, list)
-        if record is None:
-            return []
-        return [Record.from_dict(record)]
+        records = self._db.search(record_q.title == title)
+        return [Record.from_dict(record) for record in records]
 
     @filter_by.register
     def _(self, status: RecordStatus) -> list[Record]:
@@ -137,11 +137,14 @@ class DatabaseHandler:
     @drop_by.register
     def _(self, record: Record) -> None:
         record_dict = record.to_dict()
-        self._db.remove(lambda r: r == record_dict)
+        for doc in self._db:
+            if doc == record_dict:
+                self._db.remove(doc_ids=[doc.doc_id])
+                return
 
     def replace_record(self, old_record: Record, new_record: Record) -> None:
-        record = Query()
-        cond = (record.title == old_record.title) & (
-            record.date_created == old_record.date_created.isoformat()
-        )
-        self._db.update(new_record.to_dict(), cond)
+        old_dict = old_record.to_dict()
+        for doc in self._db:
+            if doc == old_dict:
+                self._db.update(new_record.to_dict(), doc_ids=[doc.doc_id])
+                return

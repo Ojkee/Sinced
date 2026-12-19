@@ -3,7 +3,7 @@ from typing import Any
 
 from sinced.commands.command import CommandPattern
 from sinced.database import DatabaseHandler
-from sinced.record import RecordStatus
+from sinced.record import Record, RecordCategory
 
 
 class LogRecords(CommandPattern):
@@ -18,13 +18,19 @@ class LogRecords(CommandPattern):
         self.out_stream = out_stream
 
     def execute(self) -> None:
-        option_str = self._params[0] if self._params else RecordStatus.ONGOING.value
-        option = self._db_handler.option_of_param(option_str)
-        records = self._db_handler.filter_by(option)
+        options = [self._db_handler.option_of_param(param) for param in self._params]
+        records = (
+            self._db_handler.filter_by_all(*options)
+            if options
+            else self._db_handler.all_records()
+        )
+        hide_category = any(
+            isinstance(option, RecordCategory) for option in options
+        )
 
         records = (r.next_appearance(self._db_handler.time_provider) for r in records)
         records = sorted(records, key=lambda r: (r.user_date is None, r.user_date))
-        records = [str(record) for record in records]
+        records = [_format_record(record, hide_category) for record in records]
         records_str = "\n".join(records) if len(records) > 0 else "No records"
         self.out_stream(records_str + "\n")
 
@@ -40,3 +46,14 @@ log -[d/w/m/y] # logs records in day/week/month/year
 log @category  # logs records from category
 log status     # logs records with status
 """
+
+
+def _format_record(record: Record, hide_category: bool) -> str:
+    if not hide_category:
+        return str(record)
+    date = (
+        record.user_date.strftime(" - %d/%m/%Y")
+        if record.user_date is not None
+        else ""
+    )
+    return f"{record.title}{date}"

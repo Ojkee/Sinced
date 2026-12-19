@@ -58,9 +58,22 @@ def test_append_recurring_with_count(db_handler: DatabaseHandler) -> None:
 
 def test_append_recurring_bad_count_raises(db_handler: DatabaseHandler) -> None:
     with pytest.raises(ValueError, match="Value after -w needs to be a number"):
-        AppendRecord(
-            db_handler, "Pay rent", "2024-12-25T00:00:00+00:00", "-w", "abc"
-        ).execute()
+        AppendRecord(db_handler, "Pay rent", "25/12/2024", "-w", "abc").execute()
+
+
+@pytest.mark.parametrize("count", ["0", "-1"])
+def test_append_recurring_count_must_be_positive(
+    db_handler: DatabaseHandler, count: str
+) -> None:
+    with pytest.raises(
+        ValueError, match="Value after -w needs to be a positive number"
+    ):
+        AppendRecord(db_handler, "Pay rent", "25/12/2024", "-w", count).execute()
+
+
+def test_append_recurring_invalid_flag_raises(db_handler: DatabaseHandler) -> None:
+    with pytest.raises(ValueError, match="Invalid flag: x"):
+        AppendRecord(db_handler, "Pay rent", "25/12/2024", "-x").execute()
 
 
 def test_duplicate_title_prompts_and_decline(
@@ -90,6 +103,32 @@ def test_duplicate_title_accept_adds_copy(
     assert sorted(titles(db_handler)) == ["Shopping", "Shopping"]
 
 
+def test_duplicate_title_accept_is_case_insensitive(
+    db_handler: DatabaseHandler,
+    feed_stdin,
+) -> None:
+    db_handler.append_record(rec("Shopping"))
+    feed_stdin("Y\n")
+
+    AppendRecord(db_handler, "Shopping").execute()
+
+    assert sorted(titles(db_handler)) == ["Shopping", "Shopping"]
+
+
+def test_similar_title_at_min_length_prompts(
+    db_handler: DatabaseHandler,
+    feed_stdin,
+    capsys,
+) -> None:
+    db_handler.append_record(rec("Shopping"))
+    feed_stdin("n\n")
+
+    AppendRecord(db_handler, "Shoppin").execute()
+
+    assert "Found record with similar title: `Shopping`" in capsys.readouterr().out
+    assert titles(db_handler) == ["Shopping"]
+
+
 def test_undo_removes_appended_record(db_handler: DatabaseHandler) -> None:
     cmd = AppendRecord(db_handler, "Shopping")
     cmd.execute()
@@ -97,6 +136,21 @@ def test_undo_removes_appended_record(db_handler: DatabaseHandler) -> None:
     cmd.undo()
 
     assert titles(db_handler) == []
+
+
+def test_undo_after_accepted_duplicate_keeps_original(
+    db_handler: DatabaseHandler,
+    feed_stdin,
+) -> None:
+    db_handler.append_record(rec("Shopping"))
+    feed_stdin("y\n")
+    cmd = AppendRecord(db_handler, "Shopping")
+    cmd.execute()
+    assert titles(db_handler) == ["Shopping", "Shopping"]
+
+    cmd.undo()
+
+    assert titles(db_handler) == ["Shopping"]
 
 
 def test_undo_without_add_raises(db_handler: DatabaseHandler) -> None:
@@ -116,9 +170,6 @@ def test_append_ddmmyyyy_in_4param_recurring(
     assert record.recurring_delta == relativedelta(months=1)
 
 
-@pytest.mark.xfail(
-    reason="TODO: `add` sets _new_record even when a duplicate is rejected",
-)
 def test_undo_after_declined_duplicate_is_not_possible(
     db_handler: DatabaseHandler,
     feed_stdin,
@@ -132,9 +183,6 @@ def test_undo_after_declined_duplicate_is_not_possible(
         cmd.undo()
 
 
-@pytest.mark.xfail(
-    reason="TODO: incomplete `add` raises placeholder error instead of a helpful message",
-)
 def test_incomplete_add_shows_helpful_message(
     db_handler: DatabaseHandler,
 ) -> None:
@@ -142,6 +190,7 @@ def test_incomplete_add_shows_helpful_message(
         AppendRecord(db_handler, "@category").execute()
 
     message = str(exc_info.value)
+    assert "Syntax for add command" in message
     assert "INVALID INPUT" not in message
     assert "TODO" not in message
     assert "add" in message
