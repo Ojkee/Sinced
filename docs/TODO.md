@@ -4,15 +4,12 @@
 
 ## High
 
-- [ ] No argument parsing anywhere: raw `sys.argv[1:]` goes straight to `match`
-  - Example: typos and bad input surface as raw tracebacks instead of friendly messages
-  - `src/sinced/__main__.py`
+- [ ] Command: `history` / `his`, shows history of commands used
+- [ ] undo with integer param n: undos n last commands
 
 ## Medium
 
-- [ ] Allow recurring records without an explicit date
-  - Example: `add pay rent -m` should anchor the recurrence to the record's creation date; today `of_params` rejects the missing date
-  - `src/sinced/record.py` (`of_params`, `next_appearance`)
+- [ ] Allow recurring records without an explicit date Example: `add pay rent -m`
 - [ ] Add `import` command: load records into the database from a file
 - [ ] Add `export` command: dump the database to a file
 
@@ -20,9 +17,6 @@
 
 - [ ] REPL mode: keep the app open in a command loop instead of running one command and exiting
 - [ ] Show a confirmation after `add` (e.g. `Added: X [ongoing]`) so the user knows the record was saved
-- [ ] `help <cmd>` builds the command object from user-supplied args just to print help text
-  - Example: `help add name 25/12` constructs an `AppendRecord` with those args; harmless today, but any future constructor side-effect (parsing, prompts) would be triggered
-  - `src/sinced/commands/command_handler.py`
 - [ ] Replace pickle-based undo history with a more robust format
   - Example: undo history can break across versions when `Record` structure changes
   - `src/sinced/commands/command_handler.py`

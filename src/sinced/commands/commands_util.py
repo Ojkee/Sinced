@@ -1,5 +1,6 @@
 import re
 from collections.abc import Callable, Iterable
+from functools import cache
 
 
 def extract_one[T](
@@ -54,3 +55,19 @@ def print_and_pick[T](iter: Iterable[T]) -> T:
     if not (1 <= x <= len(items)):
         raise ValueError(f"Enter value in range 1-{len(items)}")
     return items[x - 1]
+
+
+@cache
+def levenshtein(a: str, b: str) -> int:
+    if len(b) == 0:
+        return len(a)
+    if len(a) == 0:
+        return len(b)
+    if a[0] == b[0]:
+        return levenshtein(a[1:], b[1:])
+
+    return 1 + min(
+        levenshtein(a[1:], b),
+        levenshtein(a, b[1:]),
+        levenshtein(a[1:], b[1:]),
+    )

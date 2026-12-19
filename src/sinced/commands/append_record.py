@@ -1,11 +1,9 @@
-from functools import cache
-
 from sinced.commands.command import CommandPattern
 from sinced.common import get_ctx
 from sinced.database import DatabaseHandler
 from sinced.record import Record, RecordCategory
 
-from .commands_util import extract_one
+from .commands_util import extract_one, levenshtein
 
 
 class AppendRecord(CommandPattern):
@@ -61,19 +59,3 @@ add name DD/MM/YYYY -[d/w/m/y] number # adds recurring record, number is optiona
                 return record
 
         return None
-
-
-@cache
-def levenshtein(a: str, b: str) -> int:
-    if len(b) == 0:
-        return len(a)
-    if len(a) == 0:
-        return len(b)
-    if a[0] == b[0]:
-        return levenshtein(a[1:], b[1:])
-
-    return 1 + min(
-        levenshtein(a[1:], b),
-        levenshtein(a, b[1:]),
-        levenshtein(a[1:], b[1:]),
-    )
