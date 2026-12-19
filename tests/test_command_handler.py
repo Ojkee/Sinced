@@ -2,7 +2,6 @@ import pytest
 from conftest import (
     FROZEN_NOW,
     HELP_MARKERS,
-    PROMPT_MARKERS,
     assert_friendly,
     snapshot,
 )
@@ -12,7 +11,7 @@ from sinced.record import Record
 
 xfail_cli = pytest.mark.xfail(
     strict=True,
-    reason="planned: invalid CLI input should show friendly help",
+    reason="planned: invalid CLI syntax should show friendly help",
 )
 
 
@@ -20,21 +19,25 @@ UNDO_AFTER_NOOP_CASES = [
     pytest.param(
         [("add", "Shopping")],
         "n\n",
+        RuntimeError,
         id="undo-after-declined-add",
     ),
     pytest.param(
         [("rem", "all")],
         "n\n",
+        RuntimeError,
         id="undo-after-declined-rem-all",
     ),
     pytest.param(
         [("rem", "Ghost")],
         "",
+        RuntimeError,
         id="undo-after-rem-missing-record",
     ),
     pytest.param(
         [("mod", "Ghost", "Renamed")],
         "",
+        ValueError,
         id="undo-after-mod-missing-record",
     ),
 ]
@@ -49,7 +52,7 @@ def test_run_without_params_lists_available_commands(handler, capsys) -> None:
 
     assert capsys.readouterr().out == (
         "Available commands: "
-        "\n\t- undo\n\t- add\n\t- log\n\t- mod\n\t- rem\n\t- REMOVE!\n"
+        "\n\t- undo\n\t- add\n\t- log\n\t- mod\n\t- rem\n\t- REMOVE!"
     )
 
 
@@ -65,7 +68,7 @@ def test_help_lists_available_commands(handler, capsys) -> None:
     handler.run("help")
 
     assert capsys.readouterr().out == (
-        "\n\t- undo\n\t- add\n\t- log\n\t- mod\n\t- rem\n\t- REMOVE!\n"
+        "\n\t- undo\n\t- add\n\t- log\n\t- mod\n\t- rem\n\t- REMOVE!"
     )
 
 
@@ -152,13 +155,6 @@ def test_run_log_with_empty_db_prints_no_records(handler, capsys) -> None:
     assert capsys.readouterr().out == "No records\n"
 
 
-def test_context_manager_swallows_not_implemented_error(handler, capsys) -> None:
-    with handler:
-        raise NotImplementedError("not implemented yet")
-
-    assert "not implemented yet" in capsys.readouterr().out
-
-
 def test_context_manager_propagates_other_errors(handler) -> None:
     with pytest.raises(KeyError), handler:
         raise KeyError("boom")
@@ -167,7 +163,7 @@ def test_context_manager_propagates_other_errors(handler) -> None:
 def test_undo_on_empty_history_prints_friendly_message(handler, capsys) -> None:
     handler.run("undo")
 
-    assert capsys.readouterr().out == "Nothing to undo\n"
+    assert capsys.readouterr().out == "Nothing to undo"
 
 
 def test_undo_twice_prints_nothing_to_undo(handler, db_handler, capsys) -> None:
@@ -177,7 +173,7 @@ def test_undo_twice_prints_nothing_to_undo(handler, db_handler, capsys) -> None:
 
     handler.run("undo")
 
-    assert capsys.readouterr().out == "Nothing to undo\n"
+    assert capsys.readouterr().out == "Nothing to undo"
 
 
 @pytest.mark.parametrize(
@@ -229,23 +225,25 @@ def test_undo_invalid_cli_input_shows_help_and_changes_nothing(
     assert snapshot(seeded_db) == before
 
 
-@xfail_cli
-@pytest.mark.parametrize(("commands", "stdin"), UNDO_AFTER_NOOP_CASES)
-def test_undo_after_noop_command_shows_friendly_feedback(
+@pytest.mark.parametrize(
+    ("commands", "stdin", "exc_type"),
+    UNDO_AFTER_NOOP_CASES,
+)
+def test_undo_after_noop_command_propagates_error(
     handler,
     seeded_db: DatabaseHandler,
     feed_stdin,
-    capsys,
     commands: list[tuple[str, ...]],
     stdin: str,
+    exc_type: type[Exception],
 ) -> None:
     before = snapshot(seeded_db)
     feed_stdin(stdin)
 
-    with handler:
-        for args in commands:
-            handler.run(*args)
-        handler.run("undo")
+    with pytest.raises(exc_type):
+        with handler:
+            for args in commands:
+                handler.run(*args)
+            handler.run("undo")
 
-    assert_friendly(capsys.readouterr().out, PROMPT_MARKERS)
     assert snapshot(seeded_db) == before

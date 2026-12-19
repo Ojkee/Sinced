@@ -1,34 +1,38 @@
 from datetime import UTC, datetime
 
 import pytest
-from conftest import (
-    FROZEN_NOW,
-    HELP_MARKERS,
-    PROMPT_MARKERS,
-    assert_friendly,
-    snapshot,
-)
+from conftest import FROZEN_NOW, snapshot
 
+from sinced.commands.command_error import CommandSyntaxError
 from sinced.commands.modify_record import ModifyRecord
 from sinced.database import DatabaseHandler
 from sinced.record import Record, RecordStatus
 
 xfail_cli = pytest.mark.xfail(
     strict=True,
-    reason="planned: invalid mod input should show friendly help",
+    reason="planned: invalid mod input should be rejected",
 )
 
-MOD_INVALID_CLI_CASES = [
+MOD_SYNTAX_CLI_CASES = [
     pytest.param(("mod",), id="no-params"),
     pytest.param(("mod", "Shopping"), id="missing-option"),
+]
+
+MOD_PLANNED_SYNTAX_CLI_CASES = [
+    pytest.param(("mod", "Shopping", "-x"), id="unknown-flag"),
+    pytest.param(("mod", "Shopping", "Groceries", "extra"), id="extra-param"),
+]
+
+MOD_VALUE_ERROR_CLI_CASES = [
     pytest.param(("mod", "Shopping", "-w"), id="unsupported-week"),
     pytest.param(("mod", "Shopping", "-d"), id="unsupported-day"),
     pytest.param(("mod", "Shopping", "-m"), id="unsupported-month"),
     pytest.param(("mod", "Shopping", "-y"), id="unsupported-year"),
-    pytest.param(("mod", "Shopping", "-x"), id="unknown-flag"),
+]
+
+MOD_PLANNED_VALUE_ERROR_CLI_CASES = [
     pytest.param(("mod", "Shopping", "31/02/2024"), id="invalid-date"),
     pytest.param(("mod", "Shopping", "2024-12-25"), id="wrong-date-format"),
-    pytest.param(("mod", "Shopping", "Groceries", "extra"), id="extra-param"),
 ]
 
 
@@ -135,18 +139,14 @@ def test_mod_missing_title_prints_no_records(
 
 
 def test_mod_no_params_raises(db_handler: DatabaseHandler, out_stream) -> None:
-    with pytest.raises(
-        ValueError, match=r"Syntax for mod command: `mod <title> <new option>`"
-    ):
+    with pytest.raises(CommandSyntaxError):
         mod(db_handler, out_stream)
 
 
 def test_mod_single_param_raises(db_handler: DatabaseHandler, out_stream) -> None:
     db_handler.append_record(rec("Shopping"))
 
-    with pytest.raises(
-        ValueError, match=r"Syntax for mod command: `mod <title> <new option>`"
-    ):
+    with pytest.raises(CommandSyntaxError):
         mod(db_handler, out_stream, "Shopping")
 
 
@@ -230,44 +230,92 @@ def test_mod_duplicate_title_picks_numbered_record(
     assert [r.title for r in records(db_handler)] == ["Shopping", "Shopping"]
 
 
-@xfail_cli
-@pytest.mark.parametrize("args", MOD_INVALID_CLI_CASES)
-def test_mod_invalid_cli_input_shows_help_and_changes_nothing(
+@pytest.mark.parametrize("args", MOD_SYNTAX_CLI_CASES)
+def test_mod_invalid_syntax_shows_help_and_changes_nothing(
     handler,
     seeded_db: DatabaseHandler,
-    feed_stdin,
     capsys,
     args: tuple[str, ...],
 ) -> None:
     before = snapshot(seeded_db)
-    feed_stdin("n\n")
 
     with handler:
         handler.run(*args)
 
-    assert_friendly(capsys.readouterr().out, HELP_MARKERS)
+    out = capsys.readouterr().out
+    assert "Invalid syntax" in out
+    assert "mod name new_name" in out
+    assert snapshot(seeded_db) == before
+
+
+@xfail_cli
+@pytest.mark.parametrize("args", MOD_PLANNED_SYNTAX_CLI_CASES)
+def test_mod_planned_invalid_syntax_shows_help_and_changes_nothing(
+    handler,
+    seeded_db: DatabaseHandler,
+    capsys,
+    args: tuple[str, ...],
+) -> None:
+    before = snapshot(seeded_db)
+
+    with handler:
+        handler.run(*args)
+
+    out = capsys.readouterr().out
+    assert "Invalid syntax" in out
+    assert "mod name new_name" in out
+    assert snapshot(seeded_db) == before
+
+
+@pytest.mark.parametrize("args", MOD_VALUE_ERROR_CLI_CASES)
+def test_mod_unsupported_option_propagates_error_and_changes_nothing(
+    handler,
+    seeded_db: DatabaseHandler,
+    args: tuple[str, ...],
+) -> None:
+    before = snapshot(seeded_db)
+
+    with pytest.raises(ValueError, match="Unsupported modification"):
+        with handler:
+            handler.run(*args)
+
+    assert snapshot(seeded_db) == before
+
+
+@xfail_cli
+@pytest.mark.parametrize("args", MOD_PLANNED_VALUE_ERROR_CLI_CASES)
+def test_mod_planned_invalid_value_raises_value_error_and_changes_nothing(
+    handler,
+    seeded_db: DatabaseHandler,
+    args: tuple[str, ...],
+) -> None:
+    before = snapshot(seeded_db)
+
+    with pytest.raises(ValueError):
+        with handler:
+            handler.run(*args)
+
     assert snapshot(seeded_db) == before
 
 
 MOD_INVALID_ANSWERS = [
-    pytest.param("abc\n", id="text"),
-    pytest.param("0\n", id="zero"),
-    pytest.param("3\n", id="out-of-range"),
-    pytest.param("-1\n", id="negative"),
-    pytest.param("1.5\n", id="float"),
-    pytest.param("\n", id="empty-line"),
-    pytest.param("", id="eof"),
+    pytest.param("abc\n", ValueError, id="text"),
+    pytest.param("0\n", ValueError, id="zero"),
+    pytest.param("3\n", ValueError, id="out-of-range"),
+    pytest.param("-1\n", ValueError, id="negative"),
+    pytest.param("1.5\n", ValueError, id="float"),
+    pytest.param("\n", ValueError, id="empty-line"),
+    pytest.param("", EOFError, id="eof"),
 ]
 
 
-@xfail_cli
-@pytest.mark.parametrize("answer", MOD_INVALID_ANSWERS)
-def test_mod_duplicate_invalid_selection_shows_friendly_feedback(
+@pytest.mark.parametrize(("answer", "exc_type"), MOD_INVALID_ANSWERS)
+def test_mod_duplicate_invalid_selection_propagates_error(
     handler,
     db_handler: DatabaseHandler,
     feed_stdin,
-    capsys,
     answer: str,
+    exc_type: type[Exception],
 ) -> None:
     for month in (7, 8):
         db_handler.append_record(
@@ -276,8 +324,8 @@ def test_mod_duplicate_invalid_selection_shows_friendly_feedback(
     before = snapshot(db_handler)
     feed_stdin(answer)
 
-    with handler:
-        handler.run("mod", "Shopping", "Groceries")
+    with pytest.raises(exc_type):
+        with handler:
+            handler.run("mod", "Shopping", "Groceries")
 
-    assert_friendly(capsys.readouterr().out, PROMPT_MARKERS)
     assert snapshot(db_handler) == before

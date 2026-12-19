@@ -39,10 +39,6 @@ class CommandHandler:
         return self
 
     def __exit__(self, exc_type, exc_val, exc_tb) -> bool:
-        _ = exc_tb
-        if exc_type is NotImplementedError:
-            self._out_stream(exc_val)
-            return True
         return False
 
     def run(self, *params) -> None:

@@ -16,10 +16,13 @@
 - [ ] Add `export` command: dump the database to a file
 - [ ] `scd log -i` should log everything about selected tasks
 - [ ] `scd log -o` should log every overdue task
-- [ ] change `print`s into out_stream in all commands
 - [ ] change `print`s into out_stream in every functions
 - [ ] change `input`s into in_stream in every functions
 - [ ] catch RecordSyntaxError in CommandHandler
+- [ ] GUI in `Bold Outline Flat Color Cel Shading` style
+- [ ] TUI/GUI/CLI separate installers/deinstallers
+- [ ] Daily/Weekly Habit tracker with option to change history
+- [ ] DeepWork mode with focus progress tracking
 
 ## Low
 
@@ -28,6 +31,9 @@
 
 ## Done
 
+- [x] replacing date parses date but replaces the name
+- [x] creating task with 31th day in month with recurring monthy, for 30-day months `user_date` will shrink to 30th day
+- [x] change `print`s into out_stream in all commands
 - [x] `rem <title>` deletes only that record; asks for confirmation when removing many/all or selecting among duplicate titles (1-based listing, spaces/commas/`-all`)
 - [x] `add` help and implementation both accept `DD/MM/YYYY` in the recurring 4-param branch
 - [x] `add` sets `_new_record` only when a record was actually appended

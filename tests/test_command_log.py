@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 
 import pytest
-from conftest import FROZEN_NOW, HELP_MARKERS, assert_friendly, snapshot
+from conftest import FROZEN_NOW, snapshot
 from dateutil.relativedelta import relativedelta
 
 from sinced.commands.log_records import LogRecords
@@ -14,15 +14,22 @@ xfail_features = pytest.mark.xfail(
 )
 xfail_cli = pytest.mark.xfail(
     strict=True,
-    reason="planned: invalid log input should show friendly help",
+    reason="planned: invalid log syntax should show friendly help",
+)
+xfail_validation = pytest.mark.xfail(
+    strict=True,
+    reason="planned: invalid log input should raise ValueError",
 )
 
-LOG_INVALID_CLI_CASES = [
+LOG_SYNTAX_CLI_CASES = [
+    pytest.param(("log", "@"), id="empty-category"),
+]
+
+LOG_VALUE_ERROR_CLI_CASES = [
     pytest.param(("log", "-x"), id="unknown-short-flag"),
     pytest.param(("log", "--unknown"), id="unknown-long-flag"),
     pytest.param(("log", "31/02/2024"), id="invalid-date"),
     pytest.param(("log", "99/99"), id="invalid-short-date"),
-    pytest.param(("log", "@"), id="empty-category"),
     pytest.param(("log", "-w", "-x"), id="valid-and-unknown-flag"),
     pytest.param(("log", "-o", "-x"), id="overdue-and-unknown-flag"),
     pytest.param(("log", "-i", "-x"), id="info-and-unknown-flag"),
@@ -504,20 +511,36 @@ def test_log_invalid_date_or_option_raises_value_error(
 
 
 @xfail_cli
-@pytest.mark.parametrize("args", LOG_INVALID_CLI_CASES)
-def test_log_invalid_cli_input_shows_help_and_changes_nothing(
+@pytest.mark.parametrize("args", LOG_SYNTAX_CLI_CASES)
+def test_log_invalid_syntax_shows_help_and_changes_nothing(
     handler,
     seeded_db: DatabaseHandler,
-    feed_stdin,
     capsys,
     args: tuple[str, ...],
 ) -> None:
     before = snapshot(seeded_db)
-    feed_stdin("n\n")
 
     with handler:
         handler.run(*args)
 
-    assert_friendly(capsys.readouterr().out, HELP_MARKERS)
+    out = capsys.readouterr().out
+    assert "Invalid syntax" in out
+    assert "log" in out
+    assert snapshot(seeded_db) == before
+
+
+@xfail_validation
+@pytest.mark.parametrize("args", LOG_VALUE_ERROR_CLI_CASES)
+def test_log_invalid_input_propagates_value_error_and_changes_nothing(
+    handler,
+    seeded_db: DatabaseHandler,
+    args: tuple[str, ...],
+) -> None:
+    before = snapshot(seeded_db)
+
+    with pytest.raises(ValueError):
+        with handler:
+            handler.run(*args)
+
     assert snapshot(seeded_db) == before
 
