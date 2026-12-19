@@ -50,9 +50,7 @@ def test_append_recurring_monthly(db_handler: DatabaseHandler) -> None:
 
 
 def test_append_recurring_with_count(db_handler: DatabaseHandler) -> None:
-    AppendRecord(
-        db_handler, "Pay rent", "2024-12-25T00:00:00+00:00", "-m", "2"
-    ).execute()
+    AppendRecord(db_handler, "Pay rent", "25/12/2024", "-m", "2").execute()
 
     record = next(iter(db_handler.all_records()))
     assert record.recurring_delta == relativedelta(months=2)
@@ -108,13 +106,6 @@ def test_undo_without_add_raises(db_handler: DatabaseHandler) -> None:
         cmd.undo()
 
 
-# --- Items tracked in docs/TODO.md: these tests fail today and must pass
-# --- once the corresponding TODO item is implemented.
-
-
-@pytest.mark.xfail(
-    reason="TODO: `add` help documents DD/MM/YYYY but the 4-param branch uses fromisoformat",
-)
 def test_append_ddmmyyyy_in_4param_recurring(
     db_handler: DatabaseHandler,
 ) -> None:

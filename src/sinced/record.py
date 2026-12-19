@@ -189,7 +189,7 @@ class Record:
                     err_msg = f"Value after {flag} needs to be a number"
                     raise ValueError(err_msg) from None
                 delta = make_delta(flag[1:], n)
-                user_date = datetime.fromisoformat(user_date_str)
+                user_date = RecordDate.parse(user_date_str, time_now)
                 return Record(
                     title,
                     date_created=date_created,

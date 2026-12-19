@@ -2,19 +2,14 @@
 
 ## Critical
 
-- [ ] `rem <title>` deletes ALL matching records with no confirmation
-  - Example: `rem Shopping` wipes every record whose title is "Shopping" in one shot
-  - Inconsistent with `rem all` / `REMOVE!`, which DO ask "You sure [y/N]?"
-  - `src/sinced/commands/remove_records.py`
+- [ ] `rem <title>` deletes ALL matching records with no confirmation,
+      should ask which tasks should be removed
 - [ ] `add` help documents `DD/MM/YYYY`, but the 4-param branch parses with `fromisoformat`
   - Example: the documented syntax in the help text does not actually parse in that branch
   - `src/sinced/commands/append_record.py` (help) vs `src/sinced/record.py` (`of_params`)
 - [ ] `add` sets `_new_record` unconditionally, even when a duplicate is rejected
   - Example: reject a duplicate title, then run `undo` -> it tries to delete a record that was never added
   - `src/sinced/commands/append_record.py`
-- [ ] `drop_by(relativedelta)` is not implemented, so `rem -w`-style invocations fail
-  - Example: `rem -w` raises `NotImplementedError`; `__exit__` swallows it, so the user sees a vague message and nothing is undoable
-  - `src/sinced/database/handler.py` (`drop_by`) + `src/sinced/commands/command_handler.py` (`__exit__`)
 
 ## High
 
