@@ -8,7 +8,7 @@ def main() -> None:
     params = sys.argv[1:]
     db_handler = get_db_handler()
 
-    with CommandHandler(db_handler) as cmd_handler:
+    with CommandHandler(db_handler, out_stream=sys.stdout.write) as cmd_handler:
         cmd_handler.run(*params)
 
 

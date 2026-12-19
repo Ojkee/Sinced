@@ -1,5 +1,3 @@
-from pathlib import Path
-
 import pytest
 from conftest import (
     FROZEN_NOW,
@@ -9,9 +7,6 @@ from conftest import (
     snapshot,
 )
 
-import sinced.common
-from sinced.commands.command_handler import CommandHandler
-from sinced.common import Context
 from sinced.database import DatabaseHandler
 from sinced.record import Record
 
@@ -47,16 +42,6 @@ UNDO_AFTER_NOOP_CASES = [
 
 def rec(title: str, **kwargs) -> Record:
     return Record(title, date_created=FROZEN_NOW, **kwargs)
-
-
-@pytest.fixture
-def handler(db_handler: DatabaseHandler, tmp_path: Path):
-    old_ctx = sinced.common._ctx
-    sinced.common._ctx = Context(tmp_path)
-    try:
-        yield CommandHandler(db_handler)
-    finally:
-        sinced.common._ctx = old_ctx
 
 
 def test_run_without_params_lists_available_commands(handler, capsys) -> None:

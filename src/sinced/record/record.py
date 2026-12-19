@@ -9,6 +9,7 @@ from dateutil.relativedelta import relativedelta
 
 from sinced.common import TimeProvider, utc_now
 from sinced.record.record_date import RecordDate
+from sinced.record.record_error import ParsingFlagError, RecordSyntaxError
 from sinced.record.record_status import RecordStatus
 from sinced.record.record_util import (
     field_of_string,
@@ -101,11 +102,9 @@ class Record:
                 try:
                     n = int(flag_param)
                 except ValueError:
-                    err_msg = f"Value after {flag} needs to be a number"
-                    raise ValueError(err_msg) from None
+                    raise ParsingFlagError(flag_param) from None
                 if n <= 0:
-                    err_msg = f"Value after {flag} needs to be a positive number"
-                    raise ValueError(err_msg)
+                    raise ParsingFlagError(flag_param)
                 delta = make_delta(flag[1:], n)
                 user_date = RecordDate.parse(user_date_str, time_now)
                 return Record(
@@ -115,10 +114,7 @@ class Record:
                     recurring_delta=delta,
                 )
             case _:
-                raise ValueError(
-                    "Syntax for add command: "
-                    "`add name [@category] [DD/MM/YYYY] [-d|-w|-m|-y [number]]`"
-                )
+                raise RecordSyntaxError()
 
     def next_appearance(
         self,

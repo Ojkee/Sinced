@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 import pickle
-import sys
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 from sinced.commands.command import CommandPattern
+from sinced.commands.command_error import CommandSyntaxError
 from sinced.common import get_ctx
 from sinced.database import DatabaseHandler
 
@@ -18,16 +19,21 @@ type CommandFn = Callable[[tuple[str, ...], CommandPattern]]
 
 
 class CommandHandler:
-    def __init__(self, db_handler: DatabaseHandler) -> None:
+    def __init__(
+        self,
+        db_handler: DatabaseHandler,
+        out_stream: Callable[[str], int | Any],
+    ) -> None:
         self.history = _CommandHistoryManager(get_ctx().history_path, db_handler)
         self._commands: dict[str, CommandFn] = {
-            "undo": lambda *_: _Undo(self.history),
-            "add": lambda *args: AppendRecord(db_handler, *args),
-            "log": lambda *args: LogRecords(db_handler, sys.stdout.write, *args),
-            "mod": lambda *args: ModifyRecord(db_handler, *args),
-            "rem": lambda *args: RemoveRecords(db_handler, *args),
-            "REMOVE!": lambda *_: RemoveRecords(db_handler, "all"),
+            "undo": lambda *_: _Undo(out_stream, self.history),
+            "add": lambda *args: AppendRecord(db_handler, out_stream, *args),
+            "log": lambda *args: LogRecords(db_handler, out_stream, *args),
+            "mod": lambda *args: ModifyRecord(db_handler, out_stream, *args),
+            "rem": lambda *args: RemoveRecords(db_handler, out_stream, *args),
+            "REMOVE!": lambda *_: RemoveRecords(db_handler, out_stream, "all"),
         }
+        self._out_stream = out_stream
 
     def __enter__(self):
         return self
@@ -35,7 +41,7 @@ class CommandHandler:
     def __exit__(self, exc_type, exc_val, exc_tb) -> bool:
         _ = exc_tb
         if exc_type is NotImplementedError:
-            print(exc_val)
+            self._out_stream(exc_val)
             return True
         return False
 
@@ -43,7 +49,9 @@ class CommandHandler:
         try:
             [command_name, *rest] = params
         except ValueError:
-            print(f"Available commands: {_format_commands(self._commands)}")
+            self._out_stream(
+                f"Available commands: {self._format_commands(self._commands)}"
+            )
             return
 
         if command_name == "help":
@@ -52,33 +60,41 @@ class CommandHandler:
 
         command_builder = self._commands.get(command_name, None)
         if command_builder is None:
-            print(f"There is no command named `{command_name}`")
-            print(f"Available commands: {_format_commands(self._commands)}")
+            self._out_stream(f"There is no command named `{command_name}`")
+            self._out_stream(
+                f"Available commands: {self._format_commands(self._commands)}"
+            )
             return
 
         command = command_builder(*rest)
-        command.execute()
+        try:
+            command.execute()
+        except CommandSyntaxError:
+            self._out_stream(f"Invalid syntax\n{command.help}")
+            return
         self.history.push(command)
 
     def _handle_help(self, *params) -> None:
         if len(params) == 0:
-            print(_format_commands(self._commands))
+            self._out_stream(self._format_commands(self._commands))
             return
 
         cmd_builder = self._commands.get(params[0], None)
         if cmd_builder is None:
-            print(f"There is no command named `{params[0]}`")
-            print(f"Available commands: {_format_commands(self._commands)}")
+            self._out_stream(f"There is no command named `{params[0]}`")
+            self._out_stream(
+                f"Available commands: {self._format_commands(self._commands)}"
+            )
             return
 
-        print(cmd_builder(*params[1:]).help)
+        self._out_stream(cmd_builder(*params[1:]).help)
 
+    @staticmethod
+    def _format_commands(commands: dict[str, Callable]) -> str:
+        def fmt_cmd(cmd: str) -> str:
+            return f"\n\t- {cmd}"
 
-def _format_commands(commands: dict[str, Callable]) -> str:
-    def fmt_cmd(cmd: str) -> str:
-        return f"\n\t- {cmd}"
-
-    return "".join(fmt_cmd(cmd) for cmd in commands)
+        return "".join(fmt_cmd(cmd) for cmd in commands)
 
 
 class _CommandHistoryManager:
@@ -113,14 +129,19 @@ class _CommandHistoryManager:
 
 
 class _Undo(CommandPattern):
-    def __init__(self, history: _CommandHistoryManager) -> None:
-        self._history = history
+    def __init__(
+        self,
+        out_stream: Callable[[str], int | Any],
+        history: _CommandHistoryManager,
+    ) -> None:
         self.undoable = False
+        self._history = history
+        self._out_stream = out_stream
 
     def execute(self):
         cmd = self._history.pop()
         if cmd is None:
-            print("Nothing to undo")
+            self._out_stream("Nothing to undo")
             return
         cmd.undo()
 

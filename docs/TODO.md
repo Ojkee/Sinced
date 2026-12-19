@@ -16,6 +16,10 @@
 - [ ] Add `export` command: dump the database to a file
 - [ ] `scd log -i` should log everything about selected tasks
 - [ ] `scd log -o` should log every overdue task
+- [ ] change `print`s into out_stream in all commands
+- [ ] change `print`s into out_stream in every functions
+- [ ] change `input`s into in_stream in every functions
+- [ ] catch RecordSyntaxError in CommandHandler
 
 ## Low
 

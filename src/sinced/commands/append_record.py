@@ -1,22 +1,39 @@
+from collections.abc import Callable
+from typing import Any
+
 from sinced.commands.command import CommandPattern
+from sinced.commands.command_error import CommandSyntaxError
 from sinced.common import get_ctx
 from sinced.database import DatabaseHandler
-from sinced.record import Record, RecordCategory
+from sinced.record import Record, RecordCategory, RecordSyntaxError
+from sinced.record.record_error import ParsingFlagError
 
 from .commands_util import extract_one, levenshtein
 
 
 class AppendRecord(CommandPattern):
-    def __init__(self, db_handler: DatabaseHandler, *params: str) -> None:
-        super().__init__(db_handler, *params)
+    def __init__(
+        self,
+        db_handler: DatabaseHandler,
+        out_stream: Callable[[str], int | Any],
+        *params: str,
+    ) -> None:
+        super().__init__(db_handler, out_stream, *params)
         self._new_record: Record | None = None
 
     def execute(self) -> None:
         category, self._params = extract_one(self._params, RecordCategory.valid)
-        new_record = Record.of_params(
-            *self._params,
-            time_now=self._db_handler.time_provider,
-        )
+        try:
+            new_record = Record.of_params(
+                *self._params,
+                time_now=self._db_handler.time_provider,
+            )
+        except RecordSyntaxError:
+            raise CommandSyntaxError() from None
+        except ParsingFlagError as e:
+            self.out_stream(str(e))
+            return
+
         new_record.category = RecordCategory(category).value
 
         similar_record = self._record_with_similar_title(new_record.title)

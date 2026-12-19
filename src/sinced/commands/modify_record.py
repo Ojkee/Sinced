@@ -1,17 +1,24 @@
+from collections.abc import Callable
 from dataclasses import replace
 from datetime import datetime
 from functools import singledispatchmethod
 from typing import Any
 
 from sinced.commands.command import CommandPattern
+from sinced.commands.command_error import CommandSyntaxError
 from sinced.commands.commands_util import print_and_pick
 from sinced.database import DatabaseHandler
 from sinced.record import Record, RecordCategory, RecordStatus
 
 
 class ModifyRecord(CommandPattern):
-    def __init__(self, db_handler: DatabaseHandler, *params: str) -> None:
-        super().__init__(db_handler, *params)
+    def __init__(
+        self,
+        db_handler: DatabaseHandler,
+        out_stream: Callable[[str], int | Any],
+        *params: str,
+    ) -> None:
+        super().__init__(db_handler, out_stream, *params)
         self._old_record: Record | None = None
         self._new_record: Record | None = None
 
@@ -21,12 +28,11 @@ class ModifyRecord(CommandPattern):
                 option = self._db_handler.option_of_param(option_param)
                 records = self._db_handler.filter_by(title)
             case _:
-                err_msg = "Syntax for mod command: `mod <title> <new option>`"
-                raise ValueError(err_msg)
+                raise CommandSyntaxError()
 
         match records:
             case []:
-                print("No records found")
+                self.out_stream("No records found")
             case [record]:
                 self._save_replace(record, option)
             case _:

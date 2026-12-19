@@ -13,9 +13,8 @@ class LogRecords(CommandPattern):
         out_stream: Callable[[str], int | Any],
         *params: str,
     ) -> None:
-        super().__init__(db_handler, *params)
+        super().__init__(db_handler, out_stream, *params)
         self.undoable = False
-        self.out_stream = out_stream
 
     def execute(self) -> None:
         options = [self._db_handler.option_of_param(param) for param in self._params]
@@ -33,7 +32,7 @@ class LogRecords(CommandPattern):
         self.out_stream(records_str + "\n")
 
     def undo(self) -> None:
-        print("Cannot `undo` logging")
+        self.out_stream("Cannot `undo` logging")
 
     @property
     def help(self) -> str:

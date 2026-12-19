@@ -1,18 +1,27 @@
+from collections.abc import Callable
+from typing import Any
+
 from sinced.commands.command import CommandPattern
+from sinced.commands.command_error import CommandSyntaxError
 from sinced.commands.commands_util import format_records, parse_selection
 from sinced.database import DatabaseHandler
 from sinced.record import Record
 
 
 class RemoveRecords(CommandPattern):
-    def __init__(self, db_handler: DatabaseHandler, *params: str) -> None:
+    def __init__(
+        self,
+        db_handler: DatabaseHandler,
+        out_stream: Callable[[str], int | Any],
+        *params: str,
+    ) -> None:
         self._records: list[Record] | None = None
-        super().__init__(db_handler, *params)
+        super().__init__(db_handler, out_stream, *params)
 
     def execute(self) -> None:
         match self._params:
             case []:
-                raise ValueError("Need to provide more context")
+                raise CommandSyntaxError()
             case ["all"]:
                 records = list(self._db_handler.all_records())
                 self._remove_with_confirmation(records)
@@ -53,8 +62,7 @@ rem status    # removes all by status
             return
         listing = format_records(records)
         answer = input(
-            "Are you sure you want to remove these records:\n"
-            f"{listing}\n[y/N]? "
+            "Are you sure you want to remove these records:\n" f"{listing}\n[y/N]? "
         )
         if answer.strip().lower() in ("y", "yes"):
             self._remove(records)

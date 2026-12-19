@@ -128,8 +128,8 @@ def test_log_shows_next_appearance_of_recurring_record(
     assert log(db_handler) == "Rent - 15/06/2024\n"
 
 
-def test_log_is_not_undoable(db_handler: DatabaseHandler) -> None:
-    cmd = LogRecords(db_handler, print)
+def test_log_is_not_undoable(db_handler: DatabaseHandler, out_stream) -> None:
+    cmd = LogRecords(db_handler, out_stream.write)
 
     assert cmd.undoable is False
 
@@ -387,8 +387,9 @@ def test_log_overdue_and_info_can_be_combined(
 @xfail_features
 def test_log_help_documents_overdue_and_info_flags(
     db_handler: DatabaseHandler,
+    out_stream,
 ) -> None:
-    help_text = LogRecords(db_handler, print).help
+    help_text = LogRecords(db_handler, out_stream.write).help
 
     assert "-o" in help_text
     assert "-i" in help_text

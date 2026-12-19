@@ -129,11 +129,20 @@ def assert_friendly(out: str, markers: tuple[str, ...] = HELP_MARKERS) -> None:
 
 
 @pytest.fixture
-def handler(db_handler: DatabaseHandler, tmp_path: Path):
+def out_stream() -> io.StringIO:
+    return io.StringIO()
+
+
+def stdout_out_stream(text: str) -> int:
+    return sys.stdout.write(text)
+
+
+@pytest.fixture
+def handler(db_handler: DatabaseHandler, tmp_path: Path, capsys):
     old_ctx = sinced.common._ctx
     sinced.common._ctx = Context(tmp_path)
     try:
-        yield CommandHandler(db_handler)
+        yield CommandHandler(db_handler, stdout_out_stream)
     finally:
         sinced.common._ctx = old_ctx
 
