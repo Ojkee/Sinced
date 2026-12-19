@@ -2,24 +2,25 @@
 
 ## Critical
 
+- [ ] any invalid parameter combination should give helpful feedback instead of traceback
+
 ## High
 
 - [ ] Command: `history` / `his`, shows history of commands used
-- [ ] undo with integer param n: undos n last commands
+- [ ] marking 'done' recurring task should apply only to current time window and set ongoing on the next time window
 
 ## Medium
 
 - [ ] Allow recurring records without an explicit date Example: `add pay rent -m`
 - [ ] Add `import` command: load records into the database from a file
 - [ ] Add `export` command: dump the database to a file
+- [ ] `scd log -i` should log everything about selected tasks
+- [ ] `scd log -o` should log every overdue task
 
 ## Low
 
 - [ ] REPL mode: keep the app open in a command loop instead of running one command and exiting
 - [ ] Show a confirmation after `add` (e.g. `Added: X [ongoing]`) so the user knows the record was saved
-- [ ] Replace pickle-based undo history with a more robust format
-  - Example: undo history can break across versions when `Record` structure changes
-  - `src/sinced/commands/command_handler.py`
 
 ## Done
 

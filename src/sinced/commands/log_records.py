@@ -24,9 +24,7 @@ class LogRecords(CommandPattern):
             if options
             else self._db_handler.all_records()
         )
-        hide_category = any(
-            isinstance(option, RecordCategory) for option in options
-        )
+        hide_category = any(isinstance(option, RecordCategory) for option in options)
 
         records = (r.next_appearance(self._db_handler.time_provider) for r in records)
         records = sorted(records, key=lambda r: (r.user_date is None, r.user_date))
@@ -52,8 +50,6 @@ def _format_record(record: Record, hide_category: bool) -> str:
     if not hide_category:
         return str(record)
     date = (
-        record.user_date.strftime(" - %d/%m/%Y")
-        if record.user_date is not None
-        else ""
+        record.user_date.strftime(" - %d/%m/%Y") if record.user_date is not None else ""
     )
     return f"{record.title}{date}"
