@@ -26,7 +26,7 @@ class CommandHandler:
     ) -> None:
         self.history = _CommandHistoryManager(get_ctx().history_path, db_handler)
         self._commands: dict[str, CommandFn] = {
-            "undo": lambda *_: _Undo(out_stream, self.history),
+            "undo": lambda *args: _Undo(out_stream, self.history, *args),
             "add": lambda *args: AppendRecord(db_handler, out_stream, *args),
             "log": lambda *args: LogRecords(db_handler, out_stream, *args),
             "mod": lambda *args: ModifyRecord(db_handler, out_stream, *args),
@@ -129,12 +129,16 @@ class _Undo(CommandPattern):
         self,
         out_stream: Callable[[str], int | Any],
         history: _CommandHistoryManager,
+        *args: str,
     ) -> None:
         self.undoable = False
         self._history = history
         self._out_stream = out_stream
+        self._args = args
 
     def execute(self):
+        if len(self._args) > 0:
+            raise CommandSyntaxError()
         cmd = self._history.pop()
         if cmd is None:
             self._out_stream("Nothing to undo")
@@ -146,4 +150,4 @@ class _Undo(CommandPattern):
 
     @property
     def help(self) -> str:
-        return "Undo last command if possible (stackable)"
+        return "Undo last command if possible (stackable), no additional arguments"

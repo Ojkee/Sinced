@@ -1,19 +1,8 @@
 import pytest
-from conftest import (
-    FROZEN_NOW,
-    HELP_MARKERS,
-    assert_friendly,
-    snapshot,
-)
+from conftest import FROZEN_NOW, snapshot
 
 from sinced.database import DatabaseHandler
 from sinced.record import Record
-
-xfail_cli = pytest.mark.xfail(
-    strict=True,
-    reason="planned: invalid CLI syntax should show friendly help",
-)
-
 
 UNDO_AFTER_NOOP_CASES = [
     pytest.param(
@@ -202,7 +191,6 @@ def test_help_command_always_prints_help_without_traceback(
     assert snapshot(seeded_db) == before
 
 
-@xfail_cli
 @pytest.mark.parametrize(
     "args",
     [
@@ -210,19 +198,27 @@ def test_help_command_always_prints_help_without_traceback(
         pytest.param(("undo", "-h"), id="undo-unknown-flag"),
     ],
 )
-def test_undo_invalid_cli_input_shows_help_and_changes_nothing(
+def test_undo_invalid_cli_input_shows_help_and_keeps_history(
     handler,
     seeded_db: DatabaseHandler,
     capsys,
     args: tuple[str, ...],
 ) -> None:
-    before = snapshot(seeded_db)
+    initial = snapshot(seeded_db)
+    handler.run("add", "Buy groceries")
+    after_add = snapshot(seeded_db)
+    capsys.readouterr()
 
     with handler:
         handler.run(*args)
 
-    assert_friendly(capsys.readouterr().out, HELP_MARKERS)
-    assert snapshot(seeded_db) == before
+    out = capsys.readouterr().out
+    assert "Invalid syntax" in out
+    assert "Undo last command" in out
+    assert snapshot(seeded_db) == after_add
+
+    handler.run("undo")
+    assert snapshot(seeded_db) == initial
 
 
 @pytest.mark.parametrize(
