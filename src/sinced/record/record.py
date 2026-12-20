@@ -120,9 +120,11 @@ class Record:
         self,
         time_now: TimeProvider | None = None,
     ) -> Record:
-        if not self.recurring_delta or not self.user_date:
-            return self
-        if self.user_date + self.recurring_delta <= self.user_date:
+        if (
+            not self.recurring_delta
+            or self.user_date is None
+            or (self.user_date + self.recurring_delta <= self.user_date)
+        ):
             return self
 
         anchor = self.user_date
@@ -140,5 +142,11 @@ class Record:
             category=self.category,
             user_date=new_date,
             recurring_delta=self.recurring_delta,
-            status=self.status,
+            status=self._next_status(new_date),
         )
+
+    def _next_status(self, new_date: datetime) -> RecordStatus:
+        if self.status is not RecordStatus.DONE or self.user_date is None:
+            return self.status
+
+        return RecordStatus.ONGOING if new_date > self.user_date else self.status

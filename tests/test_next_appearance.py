@@ -6,11 +6,6 @@ from dateutil.relativedelta import relativedelta
 
 from sinced.record import Record, RecordStatus
 
-xfail_pending = pytest.mark.xfail(
-    strict=True,
-    reason="planned: DONE recurring tasks should become ONGOING on next appearance",
-)
-
 RECURRENCE_CASES = [
     pytest.param(
         datetime(2024, 1, 31, tzinfo=UTC),
@@ -152,7 +147,6 @@ def test_next_appearance_with_non_positive_delta_returns_self(
     assert result is record
 
 
-@xfail_pending
 @pytest.mark.parametrize(
     ("anchor", "expected_next"),
     [
@@ -173,9 +167,7 @@ def test_done_recurring_becomes_ongoing_on_next_appearance(
         status=RecordStatus.DONE,
     )
 
-    result = record.next_appearance(
-        TimeProviderStub(datetime(2024, 6, 15, tzinfo=UTC))
-    )
+    result = record.next_appearance(TimeProviderStub(datetime(2024, 6, 15, tzinfo=UTC)))
 
     assert result.user_date == expected_next
     assert result.status == RecordStatus.ONGOING
@@ -191,9 +183,7 @@ def test_done_recurring_before_deadline_stays_done() -> None:
         status=RecordStatus.DONE,
     )
 
-    result = record.next_appearance(
-        TimeProviderStub(datetime(2024, 6, 15, tzinfo=UTC))
-    )
+    result = record.next_appearance(TimeProviderStub(datetime(2024, 6, 15, tzinfo=UTC)))
 
     assert result.user_date == future
     assert result.status == RecordStatus.DONE
@@ -224,9 +214,7 @@ def test_ongoing_recurring_stays_ongoing_on_next_appearance() -> None:
         status=RecordStatus.ONGOING,
     )
 
-    result = record.next_appearance(
-        TimeProviderStub(datetime(2024, 6, 15, tzinfo=UTC))
-    )
+    result = record.next_appearance(TimeProviderStub(datetime(2024, 6, 15, tzinfo=UTC)))
 
     assert result.user_date == datetime(2024, 7, 10, tzinfo=UTC)
     assert result.status == RecordStatus.ONGOING
@@ -240,9 +228,7 @@ def test_done_non_recurring_stays_done() -> None:
         status=RecordStatus.DONE,
     )
 
-    result = record.next_appearance(
-        TimeProviderStub(datetime(2024, 6, 15, tzinfo=UTC))
-    )
+    result = record.next_appearance(TimeProviderStub(datetime(2024, 6, 15, tzinfo=UTC)))
 
     assert result is record
     assert result.status == RecordStatus.DONE

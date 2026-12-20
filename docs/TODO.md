@@ -7,7 +7,6 @@
 ## High
 
 - [ ] Command: `history` / `his`, shows history of commands used
-- [ ] marking 'done' recurring task should apply only to current time window and set ongoing on the next time window
 
 ## Medium
 
@@ -30,6 +29,7 @@
 
 ## Done
 
+- [x] marking 'done' recurring task should apply only to current time window and set ongoing on the next time window
 - [x] Undo should not get additional arguments
 - [x] catch RecordSyntaxError in CommandHandler
 - [x] replacing date parses date but replaces the name
