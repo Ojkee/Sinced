@@ -4,7 +4,7 @@ import pytest
 from conftest import FROZEN_NOW, TimeProviderStub, snapshot
 from dateutil.relativedelta import relativedelta
 
-from sinced.commands.append_record import AppendRecord
+from sinced.commands.command_append import AppendRecord
 from sinced.commands.command_error import CommandSyntaxError
 from sinced.database import DatabaseHandler
 from sinced.record import Record

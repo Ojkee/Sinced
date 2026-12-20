@@ -4,7 +4,7 @@ import pytest
 from conftest import FROZEN_NOW, snapshot
 from dateutil.relativedelta import relativedelta
 
-from sinced.commands.log_records import LogRecords
+from sinced.commands.command_log import LogRecords
 from sinced.database import DatabaseHandler
 from sinced.record import Record, RecordStatus
 

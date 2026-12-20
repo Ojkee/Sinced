@@ -10,10 +10,10 @@ from sinced.commands.command_error import CommandSyntaxError
 from sinced.common import get_ctx
 from sinced.database import DatabaseHandler
 
-from .append_record import AppendRecord
-from .log_records import LogRecords
-from .modify_record import ModifyRecord
-from .remove_records import RemoveRecords
+from .command_append import AppendRecord
+from .command_log import LogRecords
+from .command_modify import ModifyRecord
+from .command_remove import RemoveRecords
 
 type CommandFn = Callable[[tuple[str, ...], CommandPattern]]
 

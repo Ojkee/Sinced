@@ -4,7 +4,7 @@ import pytest
 from conftest import FROZEN_NOW, snapshot
 
 from sinced.commands.command_error import CommandSyntaxError
-from sinced.commands.modify_record import ModifyRecord
+from sinced.commands.command_modify import ModifyRecord
 from sinced.database import DatabaseHandler
 from sinced.record import Record, RecordStatus
 
