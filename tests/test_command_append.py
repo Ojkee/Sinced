@@ -13,10 +13,12 @@ xfail_features = pytest.mark.xfail(
     strict=True,
     reason="planned recurring features are not implemented yet",
 )
-xfail_cli = pytest.mark.xfail(
-    strict=True,
-    reason="invalid add syntax should show friendly help (not implemented yet)",
-)
+
+
+def only_record(db_handler: DatabaseHandler) -> Record:
+    records = list(db_handler.all_records())
+    assert len(records) == 1
+    return records[0]
 
 
 ADD_SYNTAX_CLI_CASES = [
@@ -283,15 +285,6 @@ def test_time_provider_stub_is_passed_through(
     AppendRecord(db_handler, out_stream.write, "Shopping").execute()
 
     assert db_handler.time_provider is time_stub
-
-
-# --- Planned recurring add without an explicit date.
-
-
-def only_record(db_handler: DatabaseHandler) -> Record:
-    records = list(db_handler.all_records())
-    assert len(records) == 1
-    return records[0]
 
 
 @xfail_features

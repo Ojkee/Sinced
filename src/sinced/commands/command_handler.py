@@ -65,8 +65,8 @@ class CommandHandler:
         command = command_builder(*rest)
         try:
             command.execute()
-        except CommandSyntaxError:
-            self._out_stream(f"Invalid syntax\n{command.help}")
+        except CommandSyntaxError as e:
+            self._out_stream(f"Invalid syntax: {e!s}\n{command.help}")
             return
         self.history.push(command)
 

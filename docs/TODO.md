@@ -2,11 +2,10 @@
 
 ## Critical
 
-- [ ] Any invalid parameter combination should give helpful feedback instead of traceback
+- [ ] Parsing cli string arguments into structure ('blocker' for recurring with no date provided)
 
 ## High
 
-- [ ] Parsing cli string arguments into structure
 - [ ] Command factory inside CommandHandler
 - [ ] Command: `history` / `his`, shows history of commands used
 
@@ -31,6 +30,7 @@
 
 ## Done
 
+- [x] Any invalid parameter combination should give helpful feedback instead of traceback
 - [x] Marking 'done' recurring task should apply only to current time window and set ongoing on the next time window
 - [x] Undo should not get additional arguments
 - [x] Catch RecordSyntaxError in CommandHandler
