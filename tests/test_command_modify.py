@@ -10,7 +10,7 @@ from sinced.record import Record, RecordStatus
 
 xfail_cli = pytest.mark.xfail(
     strict=True,
-    reason="planned: invalid mod input should be rejected",
+    reason="invalid mod input should be rejected gracefully (not implemented yet)",
 )
 
 MOD_SYNTAX_CLI_CASES = [
@@ -18,7 +18,9 @@ MOD_SYNTAX_CLI_CASES = [
     pytest.param(("mod", "Shopping"), id="missing-option"),
 ]
 
-MOD_PLANNED_SYNTAX_CLI_CASES = [
+# Invalid syntax that stays invalid forever; it should get graceful CLI
+# feedback instead of a traceback (docs/TODO.md: Critical).
+MOD_PENDING_HELP_SYNTAX_CLI_CASES = [
     pytest.param(("mod", "Shopping", "-x"), id="unknown-flag"),
     pytest.param(("mod", "Shopping", "Groceries", "extra"), id="extra-param"),
 ]
@@ -30,7 +32,9 @@ MOD_VALUE_ERROR_CLI_CASES = [
     pytest.param(("mod", "Shopping", "-y"), id="unsupported-year"),
 ]
 
-MOD_PLANNED_VALUE_ERROR_CLI_CASES = [
+# Invalid values that stay invalid forever; they should raise a clean
+# ValueError instead of an unhandled traceback (docs/TODO.md: Critical).
+MOD_PENDING_VALUE_ERROR_CLI_CASES = [
     pytest.param(("mod", "Shopping", "31/02/2024"), id="invalid-date"),
     pytest.param(("mod", "Shopping", "2024-12-25"), id="wrong-date-format"),
 ]
@@ -150,9 +154,7 @@ def test_mod_single_param_raises(db_handler: DatabaseHandler, out_stream) -> Non
         mod(db_handler, out_stream, "Shopping")
 
 
-def test_mod_delta_flag_is_unsupported(
-    db_handler: DatabaseHandler, out_stream
-) -> None:
+def test_mod_delta_flag_is_unsupported(db_handler: DatabaseHandler, out_stream) -> None:
     db_handler.append_record(rec("Shopping"))
 
     with pytest.raises(ValueError, match="Unsupported modification"):
@@ -249,8 +251,8 @@ def test_mod_invalid_syntax_shows_help_and_changes_nothing(
 
 
 @xfail_cli
-@pytest.mark.parametrize("args", MOD_PLANNED_SYNTAX_CLI_CASES)
-def test_mod_planned_invalid_syntax_shows_help_and_changes_nothing(
+@pytest.mark.parametrize("args", MOD_PENDING_HELP_SYNTAX_CLI_CASES)
+def test_mod_pending_invalid_syntax_shows_help_and_changes_nothing(
     handler,
     seeded_db: DatabaseHandler,
     capsys,
@@ -275,25 +277,23 @@ def test_mod_unsupported_option_propagates_error_and_changes_nothing(
 ) -> None:
     before = snapshot(seeded_db)
 
-    with pytest.raises(ValueError, match="Unsupported modification"):
-        with handler:
-            handler.run(*args)
+    with pytest.raises(ValueError, match="Unsupported modification"), handler:
+        handler.run(*args)
 
     assert snapshot(seeded_db) == before
 
 
 @xfail_cli
-@pytest.mark.parametrize("args", MOD_PLANNED_VALUE_ERROR_CLI_CASES)
-def test_mod_planned_invalid_value_raises_value_error_and_changes_nothing(
+@pytest.mark.parametrize("args", MOD_PENDING_VALUE_ERROR_CLI_CASES)
+def test_mod_pending_invalid_value_raises_value_error_and_changes_nothing(
     handler,
     seeded_db: DatabaseHandler,
     args: tuple[str, ...],
 ) -> None:
     before = snapshot(seeded_db)
 
-    with pytest.raises(ValueError):
-        with handler:
-            handler.run(*args)
+    with pytest.raises(ValueError), handler:
+        handler.run(*args)
 
     assert snapshot(seeded_db) == before
 
@@ -324,8 +324,7 @@ def test_mod_duplicate_invalid_selection_propagates_error(
     before = snapshot(db_handler)
     feed_stdin(answer)
 
-    with pytest.raises(exc_type):
-        with handler:
-            handler.run("mod", "Shopping", "Groceries")
+    with pytest.raises(exc_type), handler:
+        handler.run("mod", "Shopping", "Groceries")
 
     assert snapshot(db_handler) == before

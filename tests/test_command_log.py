@@ -14,11 +14,11 @@ xfail_features = pytest.mark.xfail(
 )
 xfail_cli = pytest.mark.xfail(
     strict=True,
-    reason="planned: invalid log syntax should show friendly help",
+    reason="invalid log syntax should show friendly help (not implemented yet)",
 )
 xfail_validation = pytest.mark.xfail(
     strict=True,
-    reason="planned: invalid log input should raise ValueError",
+    reason="invalid log input should raise ValueError gracefully (not implemented yet)",
 )
 
 LOG_SYNTAX_CLI_CASES = [
@@ -36,6 +36,29 @@ LOG_VALUE_ERROR_CLI_CASES = [
     pytest.param(("log", "31/02/2024", "-i"), id="invalid-date-with-info"),
     pytest.param(("log", "-o", "31/02/2024"), id="overdue-with-invalid-date"),
 ]
+
+
+def date_forms(value: datetime) -> tuple[str, ...]:
+    return (value.strftime("%d/%m/%Y"), value.date().isoformat())
+
+
+def assert_detail(out: str, label: str, forms: tuple[str, ...]) -> None:
+    text = out.lower()
+    assert any(
+        form.lower() in text for form in forms
+    ), f"missing {label}; expected one of {forms!r} in:\n{out}"
+
+
+def assert_recurrence_detail(out: str, amount: int, unit: str) -> None:
+    singular = unit.removesuffix("s")
+    forms = (
+        f"{unit}=+{amount}",
+        f"{unit}={amount}",
+        f'"{unit}": {amount}',
+        f"{amount} {unit}",
+        f"{amount} {singular}",
+    )
+    assert_detail(out, "recurrence", forms)
 
 
 def rec(title: str, **kwargs) -> Record:
@@ -141,10 +164,6 @@ def test_log_is_not_undoable(db_handler: DatabaseHandler, out_stream) -> None:
     assert cmd.undoable is False
 
 
-# --- Items tracked in docs/TODO.md: these tests fail today and must pass
-# --- once the corresponding TODO item is implemented.
-
-
 def test_log_combines_category_and_week(db_handler: DatabaseHandler) -> None:
     db_handler.append_record(
         rec(
@@ -198,29 +217,6 @@ def test_log_combines_category_and_status(db_handler: DatabaseHandler) -> None:
 
 
 # --- Planned log features: overdue (-o), info (-i) and logging by date.
-
-
-def date_forms(value: datetime) -> tuple[str, ...]:
-    return (value.strftime("%d/%m/%Y"), value.date().isoformat())
-
-
-def assert_detail(out: str, label: str, forms: tuple[str, ...]) -> None:
-    text = out.lower()
-    assert any(
-        form.lower() in text for form in forms
-    ), f"missing {label}; expected one of {forms!r} in:\n{out}"
-
-
-def assert_recurrence_detail(out: str, amount: int, unit: str) -> None:
-    singular = unit.removesuffix("s")
-    forms = (
-        f"{unit}=+{amount}",
-        f"{unit}={amount}",
-        f'"{unit}": {amount}',
-        f"{amount} {unit}",
-        f"{amount} {singular}",
-    )
-    assert_detail(out, "recurrence", forms)
 
 
 def test_log_overdue_no_records(db_handler: DatabaseHandler) -> None:
@@ -538,9 +534,7 @@ def test_log_invalid_input_propagates_value_error_and_changes_nothing(
 ) -> None:
     before = snapshot(seeded_db)
 
-    with pytest.raises(ValueError):
-        with handler:
-            handler.run(*args)
+    with pytest.raises(ValueError), handler:
+        handler.run(*args)
 
     assert snapshot(seeded_db) == before
-

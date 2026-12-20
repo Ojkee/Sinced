@@ -2,21 +2,23 @@
 
 ## Critical
 
-- [ ] any invalid parameter combination should give helpful feedback instead of traceback
+- [ ] Any invalid parameter combination should give helpful feedback instead of traceback
 
 ## High
 
+- [ ] Parsing cli string arguments into structure
+- [ ] Command factory inside CommandHandler
 - [ ] Command: `history` / `his`, shows history of commands used
 
 ## Medium
 
-- [ ] Allow recurring records without an explicit date Example: `add pay rent -m`
+- [ ] Allow recurring records without an explicit date Example: `add "pay rent" -m`
 - [ ] Add `import` command: load records into the database from a file
 - [ ] Add `export` command: dump the database to a file
 - [ ] `scd log -i` should log everything about selected tasks
 - [ ] `scd log -o` should log every overdue task
-- [ ] change `print`s into out_stream in every functions
-- [ ] change `input`s into in_stream in every functions
+- [ ] Change `print`s into out_stream in every functions
+- [ ] Change `input`s into in_stream in every functions
 - [ ] GUI in `Bold Outline Flat Color Cel Shading` style
 - [ ] TUI/GUI/CLI separate installers/deinstallers
 - [ ] Daily/Weekly Habit tracker with option to change history
@@ -29,12 +31,12 @@
 
 ## Done
 
-- [x] marking 'done' recurring task should apply only to current time window and set ongoing on the next time window
+- [x] Marking 'done' recurring task should apply only to current time window and set ongoing on the next time window
 - [x] Undo should not get additional arguments
-- [x] catch RecordSyntaxError in CommandHandler
-- [x] replacing date parses date but replaces the name
-- [x] creating task with 31th day in month with recurring monthy, for 30-day months `user_date` will shrink to 30th day
-- [x] change `print`s into out_stream in all commands
+- [x] Catch RecordSyntaxError in CommandHandler
+- [x] Replacing date parses date but replaces the name
+- [x] Creating task with 31th day in month with recurring monthy, for 30-day months `user_date` will shrink to 30th day
+- [x] Change `print`s into out_stream in all commands
 - [x] `rem <title>` deletes only that record; asks for confirmation when removing many/all or selecting among duplicate titles (1-based listing, spaces/commas/`-all`)
 - [x] `add` help and implementation both accept `DD/MM/YYYY` in the recurring 4-param branch
 - [x] `add` sets `_new_record` only when a record was actually appended
@@ -53,8 +55,8 @@
 - [x] Recurring count must be a positive number; zero/negative deltas no longer loop forever
 - [x] Fix RecordDate.valid to recognize full and short date formats
 - [x] Tests for commands
-- [x] resolved deprecation warning from datetime: parsing date without providing year
-- [x] add `utc_now()` factory and time provider protocol to common
+- [x] Resolved deprecation warning from datetime: parsing date without providing year
+- [x] Add `utc_now()` factory and time provider protocol to common
 - [x] Implement help command
 - [x] Handling DD/MM/YYYY date format
 - [x] Documentation in README

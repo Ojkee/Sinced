@@ -10,14 +10,14 @@ from sinced.record import Record, RecordStatus
 
 xfail_cli = pytest.mark.xfail(
     strict=True,
-    reason="planned: invalid rem syntax should show friendly help",
+    reason="invalid rem syntax should show friendly help (not implemented yet)",
 )
 
 REM_SYNTAX_CLI_CASES = [
     pytest.param(("rem",), id="no-params"),
 ]
 
-REM_PLANNED_SYNTAX_CLI_CASES = [
+REM_PENDING_HELP_SYNTAX_CLI_CASES = [
     pytest.param(("rem", "-x"), id="unknown-flag"),
     pytest.param(("rem", "--unknown"), id="unknown-long-flag"),
     pytest.param(("rem", "31/02/2024"), id="invalid-date"),
@@ -278,8 +278,8 @@ def test_rem_invalid_syntax_shows_help_and_changes_nothing(
 
 
 @xfail_cli
-@pytest.mark.parametrize("args", REM_PLANNED_SYNTAX_CLI_CASES)
-def test_rem_planned_invalid_syntax_shows_help_and_changes_nothing(
+@pytest.mark.parametrize("args", REM_PENDING_HELP_SYNTAX_CLI_CASES)
+def test_rem_pending_invalid_syntax_shows_help_and_changes_nothing(
     handler,
     seeded_db: DatabaseHandler,
     feed_stdin,
@@ -321,9 +321,8 @@ def test_rem_duplicate_invalid_selection_propagates_error(
     before = snapshot(db_handler)
     feed_stdin(answer)
 
-    with pytest.raises(exc_type):
-        with handler:
-            handler.run("rem", "Shopping")
+    with pytest.raises(exc_type), handler:
+        handler.run("rem", "Shopping")
 
     assert snapshot(db_handler) == before
 
@@ -346,8 +345,7 @@ def test_confirmation_eof_propagates(
     before = snapshot(seeded_db)
     feed_stdin("")
 
-    with pytest.raises(EOFError):
-        with handler:
-            handler.run(*args)
+    with pytest.raises(EOFError), handler:
+        handler.run(*args)
 
     assert snapshot(seeded_db) == before

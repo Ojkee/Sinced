@@ -15,7 +15,7 @@ xfail_features = pytest.mark.xfail(
 )
 xfail_cli = pytest.mark.xfail(
     strict=True,
-    reason="planned: invalid add syntax should show friendly help",
+    reason="invalid add syntax should show friendly help (not implemented yet)",
 )
 
 
@@ -32,7 +32,7 @@ ADD_SYNTAX_CLI_CASES = [
     ),
 ]
 
-ADD_PLANNED_SYNTAX_CLI_CASES = [
+ADD_PENDING_HELP_SYNTAX_CLI_CASES = [
     pytest.param(("add", "-m"), id="flag-only"),
     pytest.param(("add", "X", "@"), id="empty-category"),
 ]
@@ -367,7 +367,6 @@ def test_add_recurring_only_with_category_and_count(
     assert record.recurring_delta == relativedelta(weeks=2)
 
 
-@xfail_features
 def test_add_recurring_only_without_title_is_rejected(
     db_handler: DatabaseHandler,
     out_stream,
@@ -453,9 +452,8 @@ def test_add_invalid_syntax_shows_help_and_changes_nothing(
     assert snapshot(seeded_db) == before
 
 
-@xfail_cli
-@pytest.mark.parametrize("args", ADD_PLANNED_SYNTAX_CLI_CASES)
-def test_add_planned_invalid_syntax_shows_help_and_changes_nothing(
+@pytest.mark.parametrize("args", ADD_PENDING_HELP_SYNTAX_CLI_CASES)
+def test_add_pending_invalid_syntax_shows_help_and_changes_nothing(
     handler,
     seeded_db: DatabaseHandler,
     capsys,

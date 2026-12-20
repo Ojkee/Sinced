@@ -1,3 +1,6 @@
+from sinced.record.record_error import RecordSyntaxError
+
+
 class RecordCategory:
     PREFIX = "@"
 
@@ -14,7 +17,11 @@ class RecordCategory:
 
     @classmethod
     def valid(cls, category: str) -> bool:
-        return category.startswith(cls.PREFIX)
+        if not category.startswith(cls.PREFIX):
+            return False
+        if len(category) <= 1:
+            raise RecordSyntaxError("no category name provided")
+        return True
 
     def __str__(self) -> str:
         if self.value is None:

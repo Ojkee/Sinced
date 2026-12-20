@@ -84,7 +84,7 @@ class Record:
     ) -> Record:
         date_created = time_now() if time_now is not None else utc_now()
         match record_data:
-            case (title,):
+            case (title,) if not title.startswith("-"):
                 return Record(title, date_created=date_created)
             case (title, user_date_str):
                 user_date = RecordDate.parse(user_date_str, time_now)
