@@ -8,10 +8,10 @@ from typing import Any, Protocol
 from dateutil.relativedelta import relativedelta
 
 from sinced.common import TimeProvider, utc_now
-from sinced.record.date_field import DateField
+from sinced.record.field_date import DateField
 from sinced.record.record_error import ParsingFlagError, RecordSyntaxError
 from sinced.record.field_status import FieldStatus, RecordStatus
-from sinced.record.record_util import (
+from sinced.record.util import (
     field_of_string,
     make_delta,
     relativedelta_of_string,
