@@ -46,4 +46,4 @@ class RecordDate:
                 continue
             if parsed.date() >= now.date():
                 return parsed
-        raise ValueError
+        raise ValueError()

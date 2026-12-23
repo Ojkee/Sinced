@@ -13,32 +13,6 @@ xfail_cli = pytest.mark.xfail(
     reason="invalid mod input should be rejected gracefully (not implemented yet)",
 )
 
-MOD_SYNTAX_CLI_CASES = [
-    pytest.param(("mod",), id="no-params"),
-    pytest.param(("mod", "Shopping"), id="missing-option"),
-]
-
-# Invalid syntax that stays invalid forever; it should get graceful CLI
-# feedback instead of a traceback (docs/TODO.md: Critical).
-MOD_PENDING_HELP_SYNTAX_CLI_CASES = [
-    pytest.param(("mod", "Shopping", "-x"), id="unknown-flag"),
-    pytest.param(("mod", "Shopping", "Groceries", "extra"), id="extra-param"),
-]
-
-MOD_VALUE_ERROR_CLI_CASES = [
-    pytest.param(("mod", "Shopping", "-w"), id="unsupported-week"),
-    pytest.param(("mod", "Shopping", "-d"), id="unsupported-day"),
-    pytest.param(("mod", "Shopping", "-m"), id="unsupported-month"),
-    pytest.param(("mod", "Shopping", "-y"), id="unsupported-year"),
-]
-
-# Invalid values that stay invalid forever; they should raise a clean
-# ValueError instead of an unhandled traceback (docs/TODO.md: Critical).
-MOD_PENDING_VALUE_ERROR_CLI_CASES = [
-    pytest.param(("mod", "Shopping", "31/02/2024"), id="invalid-date"),
-    pytest.param(("mod", "Shopping", "2024-12-25"), id="wrong-date-format"),
-]
-
 
 def rec(title: str, **kwargs) -> Record:
     return Record(title, date_created=FROZEN_NOW, **kwargs)
@@ -232,7 +206,13 @@ def test_mod_duplicate_title_picks_numbered_record(
     assert [r.title for r in records(db_handler)] == ["Shopping", "Shopping"]
 
 
-@pytest.mark.parametrize("args", MOD_SYNTAX_CLI_CASES)
+@pytest.mark.parametrize(
+    "args",
+    [
+        pytest.param(("mod",), id="no-params"),
+        pytest.param(("mod", "Shopping"), id="missing-option"),
+    ],
+)
 def test_mod_invalid_syntax_shows_help_and_changes_nothing(
     handler,
     seeded_db: DatabaseHandler,
@@ -251,7 +231,13 @@ def test_mod_invalid_syntax_shows_help_and_changes_nothing(
 
 
 @xfail_cli
-@pytest.mark.parametrize("args", MOD_PENDING_HELP_SYNTAX_CLI_CASES)
+@pytest.mark.parametrize(
+    "args",
+    [
+        pytest.param(("mod", "Shopping", "-x"), id="unknown-flag"),
+        pytest.param(("mod", "Shopping", "Groceries", "extra"), id="extra-param"),
+    ],
+)
 def test_mod_pending_invalid_syntax_shows_help_and_changes_nothing(
     handler,
     seeded_db: DatabaseHandler,
@@ -269,7 +255,15 @@ def test_mod_pending_invalid_syntax_shows_help_and_changes_nothing(
     assert snapshot(seeded_db) == before
 
 
-@pytest.mark.parametrize("args", MOD_VALUE_ERROR_CLI_CASES)
+@pytest.mark.parametrize(
+    "args",
+    [
+        pytest.param(("mod", "Shopping", "-w"), id="unsupported-week"),
+        pytest.param(("mod", "Shopping", "-d"), id="unsupported-day"),
+        pytest.param(("mod", "Shopping", "-m"), id="unsupported-month"),
+        pytest.param(("mod", "Shopping", "-y"), id="unsupported-year"),
+    ],
+)
 def test_mod_unsupported_option_propagates_error_and_changes_nothing(
     handler,
     seeded_db: DatabaseHandler,
@@ -284,7 +278,13 @@ def test_mod_unsupported_option_propagates_error_and_changes_nothing(
 
 
 @xfail_cli
-@pytest.mark.parametrize("args", MOD_PENDING_VALUE_ERROR_CLI_CASES)
+@pytest.mark.parametrize(
+    "args",
+    [
+        pytest.param(("mod", "Shopping", "31/02/2024"), id="invalid-date"),
+        pytest.param(("mod", "Shopping", "2024-12-25"), id="wrong-date-format"),
+    ],
+)
 def test_mod_pending_invalid_value_raises_value_error_and_changes_nothing(
     handler,
     seeded_db: DatabaseHandler,
@@ -298,18 +298,18 @@ def test_mod_pending_invalid_value_raises_value_error_and_changes_nothing(
     assert snapshot(seeded_db) == before
 
 
-MOD_INVALID_ANSWERS = [
-    pytest.param("abc\n", ValueError, id="text"),
-    pytest.param("0\n", ValueError, id="zero"),
-    pytest.param("3\n", ValueError, id="out-of-range"),
-    pytest.param("-1\n", ValueError, id="negative"),
-    pytest.param("1.5\n", ValueError, id="float"),
-    pytest.param("\n", ValueError, id="empty-line"),
-    pytest.param("", EOFError, id="eof"),
-]
-
-
-@pytest.mark.parametrize(("answer", "exc_type"), MOD_INVALID_ANSWERS)
+@pytest.mark.parametrize(
+    ("answer", "exc_type"),
+    [
+        pytest.param("abc\n", ValueError, id="text"),
+        pytest.param("0\n", ValueError, id="zero"),
+        pytest.param("3\n", ValueError, id="out-of-range"),
+        pytest.param("-1\n", ValueError, id="negative"),
+        pytest.param("1.5\n", ValueError, id="float"),
+        pytest.param("\n", ValueError, id="empty-line"),
+        pytest.param("", EOFError, id="eof"),
+    ],
+)
 def test_mod_duplicate_invalid_selection_propagates_error(
     handler,
     db_handler: DatabaseHandler,

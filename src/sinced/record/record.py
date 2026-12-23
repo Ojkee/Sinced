@@ -10,7 +10,7 @@ from dateutil.relativedelta import relativedelta
 from sinced.common import TimeProvider, utc_now
 from sinced.record.record_date import RecordDate
 from sinced.record.record_error import ParsingFlagError, RecordSyntaxError
-from sinced.record.record_status import RecordStatus
+from sinced.record.record_status import RecordStatus, RecordStatusField
 from sinced.record.record_util import (
     field_of_string,
     make_delta,
@@ -37,7 +37,7 @@ class Record:
         ctors: list[Callable[[str], Any]] = [
             datetime.fromisoformat,
             relativedelta_of_string,
-            RecordStatus.from_str,
+            lambda raw: RecordStatusField.parse(raw).status,
         ]
         parsed: dict[str, Any] = {}
         for key, value in data.items():
@@ -61,6 +61,8 @@ class Record:
                 parsed[key] = value.isoformat()
             elif isinstance(value, relativedelta):
                 parsed[key] = string_of_delta(value)
+            elif isinstance(value, RecordStatus):
+                parsed[key] = value.value
             else:
                 parsed[key] = str(value)
 

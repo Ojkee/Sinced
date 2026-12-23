@@ -1,0 +1,9 @@
+from typing import Protocol, TypeVar
+
+T_co = TypeVar("T_co", covariant=True)
+
+
+class RecordField(Protocol[T_co]):
+    def valid(self, raw: str) -> bool: ...
+    def parse(self, raw: str) -> T_co | None: ...
+    def __str__(self) -> str: ...

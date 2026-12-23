@@ -8,17 +8,22 @@ class RecordStatus(Enum):
     DONE = "DONE"
     CANCELED = "CANCELED"
 
-    @classmethod
-    def valid(cls, status: str) -> bool:
-        return any(status.upper() == member.value for member in cls)
+
+class RecordStatusField:
+    def __init__(self, status: RecordStatus) -> None:
+        self.status: RecordStatus = status
 
     @classmethod
-    def from_str(cls, status: str) -> RecordStatus:
-        status = status.upper()
-        for member in cls:
+    def valid(cls, raw: str) -> bool:
+        return any(raw.upper() == member.value for member in RecordStatus)
+
+    @classmethod
+    def parse(cls, raw: str) -> RecordStatusField:
+        status = raw.upper()
+        for member in RecordStatus:
             if status == member.value or status == member.name:
-                return member
+                return cls(member)
         raise ValueError(f"{status!r} is not a valid RecordStatus")
 
     def __str__(self) -> str:
-        return self.value
+        return self.status.value

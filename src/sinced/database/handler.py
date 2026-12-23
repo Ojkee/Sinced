@@ -8,7 +8,13 @@ from dateutil.relativedelta import relativedelta
 from tinydb import Query, TinyDB
 
 from sinced.common import TimeProvider, get_ctx, utc_now
-from sinced.record import Record, RecordCategory, RecordDate, RecordStatus, make_delta
+from sinced.record import (
+    Record,
+    RecordCategory,
+    RecordDate,
+    RecordStatusField,
+    make_delta,
+)
 
 _db_handler: DatabaseHandler | None = None
 
@@ -49,7 +55,7 @@ class DatabaseHandler:
                 lambda d: RecordDate.valid(d, self._now_fn),
                 lambda d: RecordDate.parse(d, self._now_fn),
             ),
-            (RecordStatus.valid, lambda s: RecordStatus.from_str(s)),
+            (RecordStatusField.valid, lambda s: RecordStatusField.parse(s)),
             (lambda f: f in ["-y", "-m", "-w", "-d"], lambda f: make_delta(f[1])),
         ]
 
@@ -77,9 +83,9 @@ class DatabaseHandler:
         return [Record.from_dict(record) for record in records]
 
     @filter_by.register
-    def _(self, status: RecordStatus) -> list[Record]:
+    def _(self, status: RecordStatusField) -> list[Record]:
         category_q = Query()
-        records = self._db.search(category_q.status == status.value)
+        records = self._db.search(category_q.status == status.status.value)
         if records is None:
             return []
 
@@ -125,9 +131,9 @@ class DatabaseHandler:
         self._db.remove(category_q.category == category.value)
 
     @drop_by.register
-    def _(self, status: RecordStatus) -> None:
+    def _(self, status: RecordStatusField) -> None:
         status_q = Query()
-        self._db.remove(status_q.status == status.value)
+        self._db.remove(status_q.status == status.status.value)
 
     @drop_by.register
     def _(self, title: str) -> None:

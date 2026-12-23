@@ -6,7 +6,7 @@ from dateutil.relativedelta import relativedelta
 
 from sinced.commands.command_log import LogRecords
 from sinced.database import DatabaseHandler
-from sinced.record import Record, RecordStatus
+from sinced.record import Record, RecordStatus, RecordStatusField
 
 xfail_features = pytest.mark.xfail(
     strict=True,
@@ -458,7 +458,7 @@ def test_log_by_date_combines_with_category_and_status(
                 title,
                 category=category,
                 user_date=deadline,
-                status=RecordStatus.from_str(status),
+                status=RecordStatusField.parse(status).status,
             )
         )
 
