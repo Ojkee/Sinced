@@ -56,3 +56,6 @@ class DateField:
             if parsed.date() >= now.date():
                 return parsed
         raise ValueError()
+
+    def __str__(self) -> str:
+        return str(self._date) if self._date is not None else "None"

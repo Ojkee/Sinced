@@ -9,8 +9,8 @@ from dateutil.relativedelta import relativedelta
 
 from sinced.common import TimeProvider, utc_now
 from sinced.record.field_date import DateField
-from sinced.record.record_error import ParsingFlagError, RecordSyntaxError
 from sinced.record.field_status import FieldStatus, RecordStatus
+from sinced.record.record_error import ParsingFlagError, RecordSyntaxError
 from sinced.record.util import (
     field_of_string,
     make_delta,

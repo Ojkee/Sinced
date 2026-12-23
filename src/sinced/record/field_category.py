@@ -27,6 +27,4 @@ class CategoryField:
         return data.lstrip(cls.PREFIX)
 
     def __str__(self) -> str:
-        if self._name is None:
-            return "None"
-        return f"{self.PREFIX}{self._name}"
+        return f"{self.PREFIX}{self._name}" if self._name is not None else "None"
