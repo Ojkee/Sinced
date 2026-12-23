@@ -6,7 +6,7 @@ from conftest import FROZEN_NOW, snapshot
 from sinced.commands.command_error import CommandSyntaxError
 from sinced.commands.command_modify import ModifyRecord
 from sinced.database import DatabaseHandler
-from sinced.record import Record, RecordStatus
+from sinced.record import Record, RecordStatus, FieldCategory, FieldDate, FieldStatus
 
 xfail_cli = pytest.mark.xfail(
     strict=True,
@@ -15,6 +15,15 @@ xfail_cli = pytest.mark.xfail(
 
 
 def rec(title: str, **kwargs) -> Record:
+    category = kwargs.get("category")
+    if isinstance(category, str):
+        kwargs["category"] = FieldCategory(category)
+    user_date = kwargs.get("user_date")
+    if isinstance(user_date, datetime):
+        kwargs["user_date"] = FieldDate(user_date)
+    status = kwargs.get("status")
+    if isinstance(status, RecordStatus):
+        kwargs["status"] = FieldStatus(status)
     return Record(title, date_created=FROZEN_NOW, **kwargs)
 
 
@@ -41,7 +50,7 @@ def test_mod_sets_category(db_handler: DatabaseHandler, out_stream) -> None:
 
     mod(db_handler, out_stream, "Shopping", "@todo")
 
-    assert records(db_handler)[0].category == "todo"
+    assert records(db_handler)[0].category.name == "todo"
 
 
 def test_mod_sets_status_case_insensitive(
@@ -51,7 +60,7 @@ def test_mod_sets_status_case_insensitive(
 
     mod(db_handler, out_stream, "Shopping", "done")
 
-    assert records(db_handler)[0].status == RecordStatus.DONE
+    assert records(db_handler)[0].status.status == RecordStatus.DONE
 
 
 def test_mod_sets_canceled_status(db_handler: DatabaseHandler, out_stream) -> None:
@@ -59,7 +68,7 @@ def test_mod_sets_canceled_status(db_handler: DatabaseHandler, out_stream) -> No
 
     mod(db_handler, out_stream, "Shopping", "CANCELED")
 
-    assert records(db_handler)[0].status == RecordStatus.CANCELED
+    assert records(db_handler)[0].status.status == RecordStatus.CANCELED
 
 
 def test_mod_keeps_untouched_fields(db_handler: DatabaseHandler, out_stream) -> None:
@@ -68,7 +77,7 @@ def test_mod_keeps_untouched_fields(db_handler: DatabaseHandler, out_stream) -> 
     mod(db_handler, out_stream, "Shopping", "Groceries")
 
     record = records(db_handler)[0]
-    assert record.category == "home"
+    assert record.category.name == "home"
     assert record.date_created == FROZEN_NOW
 
 
@@ -92,7 +101,7 @@ def test_mod_status_undo_restores_status(
     cmd = mod(db_handler, out_stream, "Shopping", "done")
     cmd.undo()
 
-    assert records(db_handler)[0].status == RecordStatus.ONGOING
+    assert records(db_handler)[0].status.status == RecordStatus.ONGOING
 
 
 def test_mod_category_undo_restores_category(
@@ -151,7 +160,7 @@ def test_mod_full_date_reschedules(db_handler: DatabaseHandler, out_stream) -> N
 
     record = records(db_handler)[0]
     assert record.title == "Shopping"
-    assert record.user_date == datetime(2024, 12, 25, tzinfo=UTC)
+    assert record.user_date.date == datetime(2024, 12, 25, tzinfo=UTC)
 
 
 def test_mod_short_date_reschedules(db_handler: DatabaseHandler, out_stream) -> None:
@@ -161,7 +170,7 @@ def test_mod_short_date_reschedules(db_handler: DatabaseHandler, out_stream) -> 
 
     record = records(db_handler)[0]
     assert record.title == "Shopping"
-    assert record.user_date == datetime(2024, 12, 25, tzinfo=UTC)
+    assert record.user_date.date == datetime(2024, 12, 25, tzinfo=UTC)
 
 
 def test_mod_date_undo_restores_previous_deadline(
@@ -175,7 +184,7 @@ def test_mod_date_undo_restores_previous_deadline(
     cmd = mod(db_handler, out_stream, "Shopping", "25/12/2024")
     cmd.undo()
 
-    assert records(db_handler)[0].user_date == datetime(2024, 7, 1, tzinfo=UTC)
+    assert records(db_handler)[0].user_date.date == datetime(2024, 7, 1, tzinfo=UTC)
 
 
 def test_mod_duplicate_title_picks_numbered_record(
@@ -197,7 +206,7 @@ def test_mod_duplicate_title_picks_numbered_record(
     out = capsys.readouterr().out
     assert "[1] - Shopping - 01/07/2024" in out
     assert "[2] - Shopping - 01/08/2024" in out
-    assert [(r.title, r.user_date) for r in records(db_handler)] == [
+    assert [(r.title, r.user_date.date if r.user_date is not None else None) for r in records(db_handler)] == [
         ("Shopping", datetime(2024, 7, 1, tzinfo=UTC)),
         ("Groceries", datetime(2024, 8, 1, tzinfo=UTC)),
     ]

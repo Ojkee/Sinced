@@ -4,7 +4,20 @@ import pytest
 from conftest import TimeProviderStub
 from dateutil.relativedelta import relativedelta
 
-from sinced.record import Record, RecordStatus
+from sinced.record import FieldCategory, FieldDate, FieldStatus, Record, RecordStatus
+
+def rec(title: str, **kwargs) -> Record:
+    category = kwargs.get("category")
+    if isinstance(category, str):
+        kwargs["category"] = FieldCategory(category)
+    user_date = kwargs.get("user_date")
+    if isinstance(user_date, datetime):
+        kwargs["user_date"] = FieldDate(user_date)
+    status = kwargs.get("status")
+    if isinstance(status, RecordStatus):
+        kwargs["status"] = FieldStatus(status)
+    return Record(title, **kwargs)
+
 
 RECURRENCE_CASES = [
     pytest.param(
@@ -104,7 +117,7 @@ def test_next_appearance(
     now: datetime,
     expected: datetime,
 ) -> None:
-    record = Record(
+    record = rec(
         "task",
         date_created=datetime(2024, 1, 1, tzinfo=UTC),
         user_date=user_date,
@@ -113,15 +126,15 @@ def test_next_appearance(
 
     result = record.next_appearance(TimeProviderStub(now))
 
-    assert result.user_date == expected
+    assert result.user_date.date == expected
     assert result.date_created == record.date_created
     assert result.title == record.title
     assert result.recurring_delta == recurring_delta
-    assert record.user_date == user_date
+    assert record.user_date.date == user_date
 
 
 def test_next_appearance_without_recurrence_returns_self() -> None:
-    record = Record("one-off", user_date=datetime(2024, 1, 1, tzinfo=UTC))
+    record = rec("one-off", user_date=datetime(2024, 1, 1, tzinfo=UTC))
     tp = TimeProviderStub(datetime(2024, 6, 15, tzinfo=UTC))
     result = record.next_appearance(time_now=tp)
 
@@ -135,7 +148,7 @@ def test_next_appearance_without_recurrence_returns_self() -> None:
 def test_next_appearance_with_non_positive_delta_returns_self(
     delta: relativedelta,
 ) -> None:
-    record = Record(
+    record = rec(
         "task",
         user_date=datetime(2024, 1, 1, tzinfo=UTC),
         recurring_delta=delta,
@@ -159,7 +172,7 @@ def test_done_recurring_becomes_ongoing_on_next_appearance(
     anchor: datetime,
     expected_next: datetime,
 ) -> None:
-    record = Record(
+    record = rec(
         "Pay rent",
         date_created=datetime(2024, 1, 1, tzinfo=UTC),
         user_date=anchor,
@@ -169,13 +182,13 @@ def test_done_recurring_becomes_ongoing_on_next_appearance(
 
     result = record.next_appearance(TimeProviderStub(datetime(2024, 6, 15, tzinfo=UTC)))
 
-    assert result.user_date == expected_next
-    assert result.status == RecordStatus.ONGOING
+    assert result.user_date.date == expected_next
+    assert result.status.status == RecordStatus.ONGOING
 
 
 def test_done_recurring_before_deadline_stays_done() -> None:
     future = datetime(2024, 7, 1, tzinfo=UTC)
-    record = Record(
+    record = rec(
         "Pay rent",
         date_created=datetime(2024, 1, 1, tzinfo=UTC),
         user_date=future,
@@ -185,13 +198,13 @@ def test_done_recurring_before_deadline_stays_done() -> None:
 
     result = record.next_appearance(TimeProviderStub(datetime(2024, 6, 15, tzinfo=UTC)))
 
-    assert result.user_date == future
-    assert result.status == RecordStatus.DONE
+    assert result.user_date.date == future
+    assert result.status.status == RecordStatus.DONE
 
 
 def test_done_recurring_due_now_stays_done_until_next_occurrence() -> None:
     now = datetime(2024, 6, 15, tzinfo=UTC)
-    record = Record(
+    record = rec(
         "Pay rent",
         date_created=datetime(2024, 1, 1, tzinfo=UTC),
         user_date=now,
@@ -201,12 +214,12 @@ def test_done_recurring_due_now_stays_done_until_next_occurrence() -> None:
 
     result = record.next_appearance(TimeProviderStub(now))
 
-    assert result.user_date == now
-    assert result.status == RecordStatus.DONE
+    assert result.user_date.date == now
+    assert result.status.status == RecordStatus.DONE
 
 
 def test_ongoing_recurring_stays_ongoing_on_next_appearance() -> None:
-    record = Record(
+    record = rec(
         "Pay rent",
         date_created=datetime(2024, 1, 1, tzinfo=UTC),
         user_date=datetime(2024, 1, 10, tzinfo=UTC),
@@ -216,12 +229,12 @@ def test_ongoing_recurring_stays_ongoing_on_next_appearance() -> None:
 
     result = record.next_appearance(TimeProviderStub(datetime(2024, 6, 15, tzinfo=UTC)))
 
-    assert result.user_date == datetime(2024, 7, 10, tzinfo=UTC)
-    assert result.status == RecordStatus.ONGOING
+    assert result.user_date.date == datetime(2024, 7, 10, tzinfo=UTC)
+    assert result.status.status == RecordStatus.ONGOING
 
 
 def test_done_non_recurring_stays_done() -> None:
-    record = Record(
+    record = rec(
         "One off",
         date_created=datetime(2024, 1, 1, tzinfo=UTC),
         user_date=datetime(2024, 1, 10, tzinfo=UTC),
@@ -231,4 +244,4 @@ def test_done_non_recurring_stays_done() -> None:
     result = record.next_appearance(TimeProviderStub(datetime(2024, 6, 15, tzinfo=UTC)))
 
     assert result is record
-    assert result.status == RecordStatus.DONE
+    assert result.status.status == RecordStatus.DONE

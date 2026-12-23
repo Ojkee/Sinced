@@ -6,7 +6,7 @@ from dateutil.relativedelta import relativedelta
 
 from sinced.commands.command_log import LogRecords
 from sinced.database import DatabaseHandler
-from sinced.record import FieldStatus, Record, RecordStatus
+from sinced.record import FieldStatus, Record, RecordStatus, FieldCategory, FieldDate
 
 xfail_features = pytest.mark.xfail(
     strict=True,
@@ -62,6 +62,15 @@ def assert_recurrence_detail(out: str, amount: int, unit: str) -> None:
 
 
 def rec(title: str, **kwargs) -> Record:
+    category = kwargs.get("category")
+    if isinstance(category, str):
+        kwargs["category"] = FieldCategory(category)
+    user_date = kwargs.get("user_date")
+    if isinstance(user_date, datetime):
+        kwargs["user_date"] = FieldDate(user_date)
+    status = kwargs.get("status")
+    if isinstance(status, RecordStatus):
+        kwargs["status"] = FieldStatus(status)
     return Record(title, date_created=FROZEN_NOW, **kwargs)
 
 

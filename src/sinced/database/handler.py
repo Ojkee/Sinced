@@ -9,12 +9,12 @@ from tinydb import Query, TinyDB
 
 from sinced.common import TimeProvider, get_ctx, utc_now
 from sinced.record import (
+    FieldCategory,
+    FieldDate,
+    FieldStatus,
     Record,
-    CategoryField,
-    DateField,
     make_delta,
 )
-from sinced.record.field_status import FieldStatus
 
 _db_handler: DatabaseHandler | None = None
 
@@ -49,8 +49,8 @@ class DatabaseHandler:
         yield from (Record.from_dict(rec) for rec in self._db.all())
 
     def option_of_param(self, param: str) -> Any:
-        category_parser = CategoryField()
-        date_parser = DateField(time_now=self._now_fn)
+        category_parser = FieldCategory()
+        date_parser = FieldDate(time_now=self._now_fn)
         status_parser = FieldStatus()
         matchers = [
             (category_parser.matches, lambda c: category_parser.parse(c)),
@@ -95,7 +95,7 @@ class DatabaseHandler:
         return [Record.from_dict(rec) for rec in records]
 
     @filter_by.register
-    def _(self, category: CategoryField) -> list[Record]:
+    def _(self, category: FieldCategory) -> list[Record]:
         category_q = Query()
         records = self._db.search(category_q.category == category.name)
         if records is None:
@@ -113,7 +113,11 @@ class DatabaseHandler:
         rhs = lhs + delta
 
         def in_time_range(r: Record) -> bool:
-            return r.user_date is not None and lhs <= r.user_date <= rhs
+            return (
+                r.user_date is not None
+                and r.user_date.date is not None
+                and lhs <= r.user_date.date <= rhs
+            )
 
         return [appear for appear in next_appears if in_time_range(appear)]
 
@@ -126,7 +130,7 @@ class DatabaseHandler:
         raise NotImplementedError(not_impl_err)
 
     @drop_by.register
-    def _(self, category: CategoryField) -> None:
+    def _(self, category: FieldCategory) -> None:
         category_q = Query()
         self._db.remove(category_q.category == category.name)
 

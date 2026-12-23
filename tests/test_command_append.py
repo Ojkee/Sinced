@@ -7,7 +7,7 @@ from dateutil.relativedelta import relativedelta
 from sinced.commands.command_append import AppendRecord
 from sinced.commands.command_error import CommandSyntaxError
 from sinced.database import DatabaseHandler
-from sinced.record import Record
+from sinced.record import FieldCategory, FieldDate, FieldStatus, Record, RecordStatus
 
 xfail_features = pytest.mark.xfail(
     strict=True,
@@ -64,6 +64,15 @@ ADD_PARSING_FLAG_ERROR_CLI_CASES = [
 
 
 def rec(title: str, **kwargs) -> Record:
+    category = kwargs.get("category")
+    if isinstance(category, str):
+        kwargs["category"] = FieldCategory(category)
+    user_date = kwargs.get("user_date")
+    if isinstance(user_date, datetime):
+        kwargs["user_date"] = FieldDate(user_date)
+    status = kwargs.get("status")
+    if isinstance(status, RecordStatus):
+        kwargs["status"] = FieldStatus(status)
     return Record(title, date_created=FROZEN_NOW, **kwargs)
 
 
@@ -88,14 +97,14 @@ def test_append_sets_frozen_creation_date(
 def test_append_with_category(db_handler: DatabaseHandler, out_stream) -> None:
     AppendRecord(db_handler, out_stream.write, "@todo", "Shopping").execute()
 
-    assert next(iter(db_handler.all_records())).category == "todo"
+    assert next(iter(db_handler.all_records())).category.name == "todo"
 
 
 def test_append_with_deadline(db_handler: DatabaseHandler, out_stream) -> None:
     AppendRecord(db_handler, out_stream.write, "Pay rent", "25/12/2024").execute()
 
     record = next(iter(db_handler.all_records()))
-    assert record.user_date == datetime(2024, 12, 25, tzinfo=UTC)
+    assert record.user_date.date == datetime(2024, 12, 25, tzinfo=UTC)
 
 
 def test_append_recurring_monthly(db_handler: DatabaseHandler, out_stream) -> None:
@@ -249,7 +258,7 @@ def test_append_ddmmyyyy_in_4param_recurring(
     ).execute()
 
     record = next(iter(db_handler.all_records()))
-    assert record.user_date == datetime(2024, 12, 25, tzinfo=UTC)
+    assert record.user_date.date == datetime(2024, 12, 25, tzinfo=UTC)
     assert record.recurring_delta == relativedelta(months=1)
 
 
@@ -307,7 +316,7 @@ def test_add_recurring_only_anchors_to_creation_date(
 
     record = only_record(db_handler)
     assert record.title == "Pay rent"
-    assert record.user_date == FROZEN_NOW
+    assert record.user_date.date == FROZEN_NOW
     assert record.date_created == FROZEN_NOW
     assert record.recurring_delta == expected_delta
 
@@ -317,7 +326,7 @@ def test_add_recurring_only_with_count(db_handler: DatabaseHandler, out_stream) 
     AppendRecord(db_handler, out_stream.write, "Pay rent", "-w", "2").execute()
 
     record = only_record(db_handler)
-    assert record.user_date == FROZEN_NOW
+    assert record.user_date.date == FROZEN_NOW
     assert record.recurring_delta == relativedelta(weeks=2)
 
 
@@ -339,8 +348,8 @@ def test_add_recurring_only_with_category(
 
     record = only_record(db_handler)
     assert record.title == "Pay rent"
-    assert record.category == "bills"
-    assert record.user_date == FROZEN_NOW
+    assert record.category.name == "bills"
+    assert record.user_date.date == FROZEN_NOW
     assert record.recurring_delta == relativedelta(months=1)
 
 
@@ -355,8 +364,8 @@ def test_add_recurring_only_with_category_and_count(
 
     record = only_record(db_handler)
     assert record.title == "Pay rent"
-    assert record.category == "bills"
-    assert record.user_date == FROZEN_NOW
+    assert record.category.name == "bills"
+    assert record.user_date.date == FROZEN_NOW
     assert record.recurring_delta == relativedelta(weeks=2)
 
 

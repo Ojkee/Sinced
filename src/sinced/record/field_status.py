@@ -16,12 +16,18 @@ class FieldStatus:
     def matches(self, raw: str) -> bool:
         return any(raw.upper() == member.value for member in RecordStatus)
 
-    def parse(self, raw: str) -> FieldStatus | None:
+    @classmethod
+    def parse(cls, raw: str) -> FieldStatus | None:
         status = raw.upper()
         for member in RecordStatus:
             if status == member.value or status == member.name:
-                return FieldStatus(member)
+                return cls(member)
         return None
+
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, FieldStatus):
+            return NotImplemented
+        return self.status == other.status
 
     def __str__(self) -> str:
         return self.status.value

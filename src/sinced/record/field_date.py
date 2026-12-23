@@ -7,7 +7,7 @@ from sinced.common import TimeProvider, utc_now
 from sinced.record.record_error import RecordSyntaxError
 
 
-class DateField:
+class FieldDate:
     _USER_FORMAT = "%d/%m/%Y"
 
     def __init__(
@@ -30,10 +30,10 @@ class DateField:
 
         return True
 
-    def parse(self, raw: str) -> DateField:
+    def parse(self, raw: str) -> FieldDate:
         with contextlib.suppress(ValueError):
             date = datetime.strptime(raw, self._USER_FORMAT).replace(tzinfo=UTC)
-            return DateField(date, self._time_now)
+            return FieldDate(date, self._time_now)
 
         try:
             date = self._short_format(raw)
@@ -42,7 +42,7 @@ class DateField:
                 f"Invalid date format: {raw!r}. Wanted dd/mm/yyyy or dd/mm"
             ) from None
 
-        return DateField(date, self._time_now)
+        return FieldDate(date, self._time_now)
 
     def _short_format(self, date: str) -> datetime:
         now = self._time_now()
@@ -56,6 +56,11 @@ class DateField:
             if parsed.date() >= now.date():
                 return parsed
         raise ValueError()
+
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, FieldDate):
+            return NotImplemented
+        return self._date == other._date
 
     def __str__(self) -> str:
         return str(self._date) if self._date is not None else "None"

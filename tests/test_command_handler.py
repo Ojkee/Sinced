@@ -1,8 +1,10 @@
+from datetime import datetime
+
 import pytest
 from conftest import FROZEN_NOW, snapshot
 
 from sinced.database import DatabaseHandler
-from sinced.record import Record
+from sinced.record import FieldCategory, FieldDate, FieldStatus, Record, RecordStatus
 
 UNDO_AFTER_NOOP_CASES = [
     pytest.param(
@@ -33,6 +35,15 @@ UNDO_AFTER_NOOP_CASES = [
 
 
 def rec(title: str, **kwargs) -> Record:
+    category = kwargs.get("category")
+    if isinstance(category, str):
+        kwargs["category"] = FieldCategory(category)
+    user_date = kwargs.get("user_date")
+    if isinstance(user_date, datetime):
+        kwargs["user_date"] = FieldDate(user_date)
+    status = kwargs.get("status")
+    if isinstance(status, RecordStatus):
+        kwargs["status"] = FieldStatus(status)
     return Record(title, date_created=FROZEN_NOW, **kwargs)
 
 

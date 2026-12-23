@@ -6,7 +6,7 @@ from conftest import FROZEN_NOW, snapshot
 from sinced.commands.command_error import CommandSyntaxError
 from sinced.commands.command_remove import RemoveRecords
 from sinced.database import DatabaseHandler
-from sinced.record import Record, RecordStatus
+from sinced.record import Record, RecordStatus, FieldCategory, FieldDate, FieldStatus
 
 xfail_cli = pytest.mark.xfail(
     strict=True,
@@ -33,6 +33,15 @@ REM_PENDING_HELP_SYNTAX_CLI_CASES = [
 
 
 def rec(title: str, **kwargs) -> Record:
+    category = kwargs.get("category")
+    if isinstance(category, str):
+        kwargs["category"] = FieldCategory(category)
+    user_date = kwargs.get("user_date")
+    if isinstance(user_date, datetime):
+        kwargs["user_date"] = FieldDate(user_date)
+    status = kwargs.get("status")
+    if isinstance(status, RecordStatus):
+        kwargs["status"] = FieldStatus(status)
     return Record(title, date_created=FROZEN_NOW, **kwargs)
 
 
@@ -203,7 +212,7 @@ def test_rem_duplicate_title_prompts_and_removes_selected(
     assert "[2] - Shopping - 01/08/2024" in out
     assert "[3] - Shopping - 01/09/2024" in out
     remaining = list(db_handler.all_records())
-    assert [(r.title, r.user_date) for r in remaining] == [
+    assert [(r.title, r.user_date.date if r.user_date is not None else None) for r in remaining] == [
         ("Shopping", datetime(2024, 8, 1, tzinfo=UTC)),
         ("Shopping", datetime(2024, 9, 1, tzinfo=UTC)),
     ]
@@ -225,7 +234,7 @@ def test_rem_duplicate_title_accepts_multiple_numbers(
     cmd = rem(db_handler, out_stream, "Shopping")
 
     remaining = list(db_handler.all_records())
-    assert [(r.title, r.user_date) for r in remaining] == [
+    assert [(r.title, r.user_date.date if r.user_date is not None else None) for r in remaining] == [
         ("Shopping", datetime(2024, 8, 1, tzinfo=UTC)),
     ]
 

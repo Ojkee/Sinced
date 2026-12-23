@@ -7,10 +7,19 @@ from conftest import FROZEN_NOW
 from dateutil.relativedelta import relativedelta
 
 from sinced.database import DatabaseHandler
-from sinced.record import Record, RecordStatus
+from sinced.record import Record, RecordStatus, FieldCategory, FieldDate, FieldStatus
 
 
 def rec(title: str, **kwargs) -> Record:
+    category = kwargs.get("category")
+    if isinstance(category, str):
+        kwargs["category"] = FieldCategory(category)
+    user_date = kwargs.get("user_date")
+    if isinstance(user_date, datetime):
+        kwargs["user_date"] = FieldDate(user_date)
+    status = kwargs.get("status")
+    if isinstance(status, RecordStatus):
+        kwargs["status"] = FieldStatus(status)
     return Record(title, date_created=FROZEN_NOW, **kwargs)
 
 

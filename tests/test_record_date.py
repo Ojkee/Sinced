@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from sinced.record import DateField, RecordSyntaxError
+from sinced.record import FieldDate, RecordSyntaxError
 
 
 @pytest.mark.parametrize(
@@ -22,7 +22,7 @@ from sinced.record import DateField, RecordSyntaxError
 )
 def test_parse_short_date(date_str, now, expected, time_stub):
     time_stub._value = now
-    assert DateField(time_now=time_stub).parse(date_str).date == expected
+    assert FieldDate(time_now=time_stub).parse(date_str).date == expected
 
 
 @pytest.mark.parametrize(
@@ -33,7 +33,7 @@ def test_parse_short_date(date_str, now, expected, time_stub):
     ],
 )
 def test_parse_full_date(date_str, expected):
-    assert DateField().parse(date_str).date == expected
+    assert FieldDate().parse(date_str).date == expected
 
 
 @pytest.mark.parametrize(
@@ -53,7 +53,7 @@ def test_parse_full_date(date_str, expected):
 )
 def test_parse_invalid_date(date_str, time_stub):
     with pytest.raises(RecordSyntaxError):
-        DateField(time_now=time_stub).parse(date_str)
+        FieldDate(time_now=time_stub).parse(date_str)
 
 
 @pytest.mark.parametrize(
@@ -69,4 +69,4 @@ def test_parse_invalid_date(date_str, time_stub):
     ],
 )
 def test_matches(date_str, expected, time_stub):
-    assert DateField(time_now=time_stub).matches(date_str) is expected
+    assert FieldDate(time_now=time_stub).matches(date_str) is expected

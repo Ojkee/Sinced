@@ -13,7 +13,7 @@ import sinced.common
 from sinced.commands.command_handler import CommandHandler
 from sinced.common import Context
 from sinced.database import DatabaseHandler
-from sinced.record import Record, RecordStatus
+from sinced.record import FieldCategory, FieldDate, FieldStatus, Record, RecordStatus
 
 
 class TimeProviderStub:
@@ -63,14 +63,15 @@ def precision_to_day():
             tzinfo=UTC,
         )
         r.date_created = new_date
-        if r.user_date is not None:
+        if r.user_date is not None and r.user_date.date is not None:
+            user_date = r.user_date.date
             new_user_date = datetime(
-                r.user_date.year,
-                r.user_date.month,
-                r.user_date.day,
+                user_date.year,
+                user_date.month,
+                user_date.day,
                 tzinfo=UTC,
             )
-            r.user_date = new_user_date
+            r.user_date = FieldDate(new_user_date)
         return r
 
     def setter(records: list[Record]) -> list[Record]:
@@ -153,24 +154,24 @@ def seeded_db(db_handler: DatabaseHandler) -> DatabaseHandler:
         Record(
             "Shopping",
             date_created=FROZEN_NOW,
-            category="todo",
-            user_date=datetime(2024, 7, 1, tzinfo=UTC),
+            category=FieldCategory("todo"),
+            user_date=FieldDate(datetime(2024, 7, 1, tzinfo=UTC)),
         )
     )
     db_handler.append_record(
         Record(
             "Dentist",
             date_created=FROZEN_NOW,
-            category="home",
-            user_date=datetime(2024, 8, 1, tzinfo=UTC),
+            category=FieldCategory("home"),
+            user_date=FieldDate(datetime(2024, 8, 1, tzinfo=UTC)),
         )
     )
     db_handler.append_record(
         Record(
             "Done task",
             date_created=FROZEN_NOW,
-            category="todo",
-            status=RecordStatus.DONE,
+            category=FieldCategory("todo"),
+            status=FieldStatus(RecordStatus.DONE),
         )
     )
     return db_handler
