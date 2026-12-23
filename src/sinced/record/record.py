@@ -24,11 +24,6 @@ class SupportStr(Protocol):
     def __str__(self) -> str: ...
 
 
-def _parse_status_field(raw: str) -> RecordStatus | None:
-    parsed = FieldStatus().parse(raw)
-    return parsed.status if parsed is not None else None
-
-
 @dataclass
 class Record:
     title: str

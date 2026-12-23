@@ -29,7 +29,6 @@ def rd_to_dict(rd: relativedelta) -> dict[str, int]:
     return {
         "years": rd.years,
         "months": rd.months,
-        "weeks": rd.weeks,
         "days": rd.days,
     }
 
