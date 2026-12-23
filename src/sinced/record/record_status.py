@@ -10,20 +10,18 @@ class RecordStatus(Enum):
 
 
 class RecordStatusField:
-    def __init__(self, status: RecordStatus) -> None:
+    def __init__(self, status: RecordStatus = RecordStatus.ONGOING) -> None:
         self.status: RecordStatus = status
 
-    @classmethod
-    def valid(cls, raw: str) -> bool:
+    def valid(self, raw: str) -> bool:
         return any(raw.upper() == member.value for member in RecordStatus)
 
-    @classmethod
-    def parse(cls, raw: str) -> RecordStatusField:
+    def parse(self, raw: str) -> RecordStatusField | None:
         status = raw.upper()
         for member in RecordStatus:
             if status == member.value or status == member.name:
-                return cls(member)
-        raise ValueError(f"{status!r} is not a valid RecordStatus")
+                return RecordStatusField(member)
+        return None
 
     def __str__(self) -> str:
         return self.status.value

@@ -23,6 +23,11 @@ class SupportStr(Protocol):
     def __str__(self) -> str: ...
 
 
+def _parse_status_field(raw: str) -> RecordStatus | None:
+    parsed = RecordStatusField().parse(raw)
+    return parsed.status if parsed is not None else None
+
+
 @dataclass
 class Record:
     title: str
@@ -37,7 +42,7 @@ class Record:
         ctors: list[Callable[[str], Any]] = [
             datetime.fromisoformat,
             relativedelta_of_string,
-            lambda raw: RecordStatusField.parse(raw).status,
+            _parse_status_field,
         ]
         parsed: dict[str, Any] = {}
         for key, value in data.items():

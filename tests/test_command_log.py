@@ -453,12 +453,14 @@ def test_log_by_date_combines_with_category_and_status(
         ("Health done", "health", "DONE"),
         ("Home done", "home", "DONE"),
     ]:
+        status_field = RecordStatusField().parse(status)
+        assert status_field is not None
         db_handler.append_record(
             rec(
                 title,
                 category=category,
                 user_date=deadline,
-                status=RecordStatusField.parse(status).status,
+                status=status_field.status,
             )
         )
 

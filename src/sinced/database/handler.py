@@ -49,13 +49,14 @@ class DatabaseHandler:
         yield from (Record.from_dict(rec) for rec in self._db.all())
 
     def option_of_param(self, param: str) -> Any:
+        status_parser = RecordStatusField()
         validators = [
             (RecordCategory.valid, lambda c: RecordCategory(c)),
             (
                 lambda d: RecordDate.valid(d, self._now_fn),
                 lambda d: RecordDate.parse(d, self._now_fn),
             ),
-            (RecordStatusField.valid, lambda s: RecordStatusField.parse(s)),
+            (status_parser.valid, lambda s: status_parser.parse(s)),
             (lambda f: f in ["-y", "-m", "-w", "-d"], lambda f: make_delta(f[1])),
         ]
 
