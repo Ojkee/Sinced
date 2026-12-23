@@ -10,7 +10,7 @@ class RecordDate:
     time_provider: TimeProvider = utc_now
 
     @classmethod
-    def valid(cls, date: str, time_now: TimeProvider | None = None) -> bool:
+    def matches(cls, date: str, time_now: TimeProvider | None = None) -> bool:
         try:
             cls.parse(date, time_now)
         except ValueError:

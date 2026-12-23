@@ -3,7 +3,7 @@ from typing import Any
 
 from sinced.commands.command import CommandPattern
 from sinced.database import DatabaseHandler
-from sinced.record import Record, RecordCategory
+from sinced.record import CategoryField, Record
 
 
 class LogRecords(CommandPattern):
@@ -23,7 +23,7 @@ class LogRecords(CommandPattern):
             if options
             else self._db_handler.all_records()
         )
-        hide_category = any(isinstance(option, RecordCategory) for option in options)
+        hide_category = any(isinstance(option, CategoryField) for option in options)
 
         records = (r.next_appearance(self._db_handler.time_provider) for r in records)
         records = sorted(records, key=lambda r: (r.user_date is None, r.user_date))

@@ -68,6 +68,6 @@ def test_parse_invalid_date(date_str, time_stub):
         ("29/02/2025", False),
     ],
 )
-def test_valid(date_str, expected, time_stub, monkeypatch):
+def test_matches(date_str, expected, time_stub, monkeypatch):
     monkeypatch.setattr(RecordDate, "time_provider", time_stub)
-    assert RecordDate.valid(date_str) is expected
+    assert RecordDate.matches(date_str) is expected

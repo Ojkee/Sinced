@@ -10,7 +10,7 @@ class ArgParser:
 
     def first_of[T](self, field_parser: RecordField[T]) -> T | None:
         for arg in self._args:
-            if field_parser.valid(arg):
+            if field_parser.matches(arg):
                 return field_parser.parse(arg)
         return None
 
@@ -19,7 +19,7 @@ class ArgParser:
             return None
         rest = self._args[self._cursor :]
         for i, arg in enumerate(rest, start=1):
-            if field_parser.valid(arg):
+            if field_parser.matches(arg):
                 field = field_parser.parse(arg)
                 self._cursor += i
                 return field

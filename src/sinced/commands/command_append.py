@@ -5,7 +5,7 @@ from sinced.commands.command import CommandPattern
 from sinced.commands.command_error import CommandSyntaxError
 from sinced.common import get_ctx
 from sinced.database import DatabaseHandler
-from sinced.record import Record, RecordCategory, RecordSyntaxError
+from sinced.record import CategoryField, Record, RecordSyntaxError
 from sinced.record.record_error import ParsingFlagError
 
 from .commands_util import extract_one, levenshtein
@@ -23,7 +23,14 @@ class AppendRecord(CommandPattern):
 
     def execute(self) -> None:
         try:
-            category, self._params = extract_one(self._params, RecordCategory.valid)
+            category_param, self._params = extract_one(
+                self._params, CategoryField().matches
+            )
+            category = (
+                CategoryField().parse(category_param).name
+                if category_param is not None
+                else None
+            )
             new_record = Record.of_params(
                 *self._params,
                 time_now=self._db_handler.time_provider,
@@ -34,7 +41,7 @@ class AppendRecord(CommandPattern):
             self.out_stream(str(e))
             return
 
-        new_record.category = RecordCategory(category).value
+        new_record.category = category
 
         similar_record = self._record_with_similar_title(new_record.title)
         if similar_record is not None:

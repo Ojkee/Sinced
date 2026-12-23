@@ -6,7 +6,7 @@ from dateutil.relativedelta import relativedelta
 
 from sinced.commands.command_log import LogRecords
 from sinced.database import DatabaseHandler
-from sinced.record import Record, RecordStatus, RecordStatusField
+from sinced.record import FieldStatus, Record, RecordStatus
 
 xfail_features = pytest.mark.xfail(
     strict=True,
@@ -453,7 +453,7 @@ def test_log_by_date_combines_with_category_and_status(
         ("Health done", "health", "DONE"),
         ("Home done", "home", "DONE"),
     ]:
-        status_field = RecordStatusField().parse(status)
+        status_field = FieldStatus().parse(status)
         assert status_field is not None
         db_handler.append_record(
             rec(

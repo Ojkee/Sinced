@@ -1,10 +1,10 @@
 import pytest
 
-from sinced.record import RecordStatusField, make_delta
+from sinced.record import FieldStatus, make_delta
 
 
 def test_record_status_invalid_returns_none() -> None:
-    assert RecordStatusField().parse("unknown") is None
+    assert FieldStatus().parse("unknown") is None
 
 
 def test_make_delta_invalid_flag_raises() -> None:

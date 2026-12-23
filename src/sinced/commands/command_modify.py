@@ -8,7 +8,7 @@ from sinced.commands.command import CommandPattern
 from sinced.commands.command_error import CommandSyntaxError
 from sinced.commands.commands_util import print_and_pick
 from sinced.database import DatabaseHandler
-from sinced.record import Record, RecordCategory, RecordStatusField
+from sinced.record import CategoryField, FieldStatus, Record
 
 
 class ModifyRecord(CommandPattern):
@@ -68,12 +68,12 @@ mod name status     # modifies status
         raise ValueError(f"Unsupported modification: {type(option)}")
 
     @_modify_old.register
-    def _(self, option: RecordStatusField, record: Record) -> Record:
+    def _(self, option: FieldStatus, record: Record) -> Record:
         return replace(record, status=option.status)
 
     @_modify_old.register
-    def _(self, option: RecordCategory, record: Record) -> Record:
-        return replace(record, category=option.value)
+    def _(self, option: CategoryField, record: Record) -> Record:
+        return replace(record, category=option.name)
 
     @_modify_old.register
     def _(self, option: str, record: Record) -> Record:

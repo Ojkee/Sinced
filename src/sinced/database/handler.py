@@ -10,11 +10,11 @@ from tinydb import Query, TinyDB
 from sinced.common import TimeProvider, get_ctx, utc_now
 from sinced.record import (
     Record,
-    RecordCategory,
+    CategoryField,
     RecordDate,
-    RecordStatusField,
     make_delta,
 )
+from sinced.record.field_status import FieldStatus
 
 _db_handler: DatabaseHandler | None = None
 
@@ -49,19 +49,20 @@ class DatabaseHandler:
         yield from (Record.from_dict(rec) for rec in self._db.all())
 
     def option_of_param(self, param: str) -> Any:
-        status_parser = RecordStatusField()
-        validators = [
-            (RecordCategory.valid, lambda c: RecordCategory(c)),
+        category_parser = CategoryField()
+        status_parser = FieldStatus()
+        matchers = [
+            (category_parser.matches, lambda c: category_parser.parse(c)),
             (
-                lambda d: RecordDate.valid(d, self._now_fn),
+                lambda d: RecordDate.matches(d, self._now_fn),
                 lambda d: RecordDate.parse(d, self._now_fn),
             ),
-            (status_parser.valid, lambda s: status_parser.parse(s)),
+            (status_parser.matches, lambda s: status_parser.parse(s)),
             (lambda f: f in ["-y", "-m", "-w", "-d"], lambda f: make_delta(f[1])),
         ]
 
-        for valid, factory in validators:
-            if valid(param):
+        for matches, factory in matchers:
+            if matches(param):
                 return factory(param)
         return param
 
@@ -84,7 +85,7 @@ class DatabaseHandler:
         return [Record.from_dict(record) for record in records]
 
     @filter_by.register
-    def _(self, status: RecordStatusField) -> list[Record]:
+    def _(self, status: FieldStatus) -> list[Record]:
         category_q = Query()
         records = self._db.search(category_q.status == status.status.value)
         if records is None:
@@ -96,9 +97,9 @@ class DatabaseHandler:
         return [Record.from_dict(rec) for rec in records]
 
     @filter_by.register
-    def _(self, category: RecordCategory) -> list[Record]:
+    def _(self, category: CategoryField) -> list[Record]:
         category_q = Query()
-        records = self._db.search(category_q.category == category.value)
+        records = self._db.search(category_q.category == category.name)
         if records is None:
             return []
 
@@ -127,12 +128,12 @@ class DatabaseHandler:
         raise NotImplementedError(not_impl_err)
 
     @drop_by.register
-    def _(self, category: RecordCategory) -> None:
+    def _(self, category: CategoryField) -> None:
         category_q = Query()
-        self._db.remove(category_q.category == category.value)
+        self._db.remove(category_q.category == category.name)
 
     @drop_by.register
-    def _(self, status: RecordStatusField) -> None:
+    def _(self, status: FieldStatus) -> None:
         status_q = Query()
         self._db.remove(status_q.status == status.status.value)
 

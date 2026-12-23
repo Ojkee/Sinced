@@ -10,7 +10,7 @@ from dateutil.relativedelta import relativedelta
 from sinced.common import TimeProvider, utc_now
 from sinced.record.record_date import RecordDate
 from sinced.record.record_error import ParsingFlagError, RecordSyntaxError
-from sinced.record.record_status import RecordStatus, RecordStatusField
+from sinced.record.field_status import FieldStatus, RecordStatus
 from sinced.record.record_util import (
     field_of_string,
     make_delta,
@@ -24,7 +24,7 @@ class SupportStr(Protocol):
 
 
 def _parse_status_field(raw: str) -> RecordStatus | None:
-    parsed = RecordStatusField().parse(raw)
+    parsed = FieldStatus().parse(raw)
     return parsed.status if parsed is not None else None
 
 
