@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from sinced.record import RecordDate
+from sinced.record import DateField, RecordSyntaxError
 
 
 @pytest.mark.parametrize(
@@ -22,7 +22,7 @@ from sinced.record import RecordDate
 )
 def test_parse_short_date(date_str, now, expected, time_stub):
     time_stub._value = now
-    assert RecordDate.parse(date_str, time_stub) == expected
+    assert DateField(time_now=time_stub).parse(date_str).date == expected
 
 
 @pytest.mark.parametrize(
@@ -33,7 +33,7 @@ def test_parse_short_date(date_str, now, expected, time_stub):
     ],
 )
 def test_parse_full_date(date_str, expected):
-    assert RecordDate.parse(date_str) == expected
+    assert DateField().parse(date_str).date == expected
 
 
 @pytest.mark.parametrize(
@@ -52,8 +52,8 @@ def test_parse_full_date(date_str, expected):
     ],
 )
 def test_parse_invalid_date(date_str, time_stub):
-    with pytest.raises(ValueError):
-        RecordDate.parse(date_str, time_stub)
+    with pytest.raises(RecordSyntaxError):
+        DateField(time_now=time_stub).parse(date_str)
 
 
 @pytest.mark.parametrize(
@@ -68,6 +68,5 @@ def test_parse_invalid_date(date_str, time_stub):
         ("29/02/2025", False),
     ],
 )
-def test_matches(date_str, expected, time_stub, monkeypatch):
-    monkeypatch.setattr(RecordDate, "time_provider", time_stub)
-    assert RecordDate.matches(date_str) is expected
+def test_matches(date_str, expected, time_stub):
+    assert DateField(time_now=time_stub).matches(date_str) is expected

@@ -55,7 +55,7 @@
 - [x] `log` with no parameters logs all records (aligned with README)
 - [x] Duplicate records are updated/removed one at a time; undo restores only actually changed records
 - [x] Recurring count must be a positive number; zero/negative deltas no longer loop forever
-- [x] Fix RecordDate.matches to recognize full and short date formats
+- [x] Fix DateField.matches to recognize full and short date formats
 - [x] Tests for commands
 - [x] Resolved deprecation warning from datetime: parsing date without providing year
 - [x] Add `utc_now()` factory and time provider protocol to common

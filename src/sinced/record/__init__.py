@@ -1,6 +1,6 @@
 from .record import Record
 from .category_field import CategoryField
-from .record_date import RecordDate
+from .date_field import DateField
 from .record_error import ParsingFlagError, RecordSyntaxError
 from .field_status import FieldStatus, RecordStatus
 from .record_util import make_delta
@@ -10,7 +10,7 @@ __all__ = [
     "ParsingFlagError",
     "Record",
     "CategoryField",
-    "RecordDate",
+    "DateField",
     "RecordStatus",
     "RecordSyntaxError",
     "make_delta",

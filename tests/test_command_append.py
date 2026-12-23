@@ -32,6 +32,10 @@ ADD_SYNTAX_CLI_CASES = [
         ("add", "X", "25/12/2024", "-w", "1", "extra"),
         id="too-many-params",
     ),
+    pytest.param(("add", "X", "-x"), id="unknown-short-flag"),
+    pytest.param(("add", "X", "31/02/2024"), id="invalid-date"),
+    pytest.param(("add", "X", "2024-12-25"), id="wrong-date-format"),
+    pytest.param(("add", "X", "@a", "@b"), id="multiple-categories"),
 ]
 
 ADD_PENDING_HELP_SYNTAX_CLI_CASES = [
@@ -40,13 +44,9 @@ ADD_PENDING_HELP_SYNTAX_CLI_CASES = [
 ]
 
 ADD_VALUE_ERROR_CLI_CASES = [
-    pytest.param(("add", "X", "-x"), id="unknown-short-flag"),
     pytest.param(("add", "X", "-w", "-1"), id="negative-count"),
-    pytest.param(("add", "X", "31/02/2024"), id="invalid-date"),
-    pytest.param(("add", "X", "2024-12-25"), id="wrong-date-format"),
     pytest.param(("add", "X", "25/12/2024", "-x"), id="invalid-flag"),
     pytest.param(("add", "X", "25/12/2024", "--w"), id="double-dash-flag"),
-    pytest.param(("add", "X", "@a", "@b"), id="multiple-categories"),
 ]
 
 ADD_PARSING_FLAG_ERROR_CLI_CASES = [

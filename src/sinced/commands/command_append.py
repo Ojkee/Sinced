@@ -35,8 +35,8 @@ class AppendRecord(CommandPattern):
                 *self._params,
                 time_now=self._db_handler.time_provider,
             )
-        except RecordSyntaxError:
-            raise CommandSyntaxError() from None
+        except RecordSyntaxError as e:
+            raise CommandSyntaxError(str(e)) from None
         except ParsingFlagError as e:
             self.out_stream(str(e))
             return

@@ -11,7 +11,7 @@ from sinced.common import TimeProvider, get_ctx, utc_now
 from sinced.record import (
     Record,
     CategoryField,
-    RecordDate,
+    DateField,
     make_delta,
 )
 from sinced.record.field_status import FieldStatus
@@ -50,13 +50,11 @@ class DatabaseHandler:
 
     def option_of_param(self, param: str) -> Any:
         category_parser = CategoryField()
+        date_parser = DateField(time_now=self._now_fn)
         status_parser = FieldStatus()
         matchers = [
             (category_parser.matches, lambda c: category_parser.parse(c)),
-            (
-                lambda d: RecordDate.matches(d, self._now_fn),
-                lambda d: RecordDate.parse(d, self._now_fn),
-            ),
+            (date_parser.matches, date_parser.parse),
             (status_parser.matches, lambda s: status_parser.parse(s)),
             (lambda f: f in ["-y", "-m", "-w", "-d"], lambda f: make_delta(f[1])),
         ]

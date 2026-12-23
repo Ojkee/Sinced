@@ -1,6 +1,5 @@
 from collections.abc import Callable
 from dataclasses import replace
-from datetime import datetime
 from functools import singledispatchmethod
 from typing import Any
 
@@ -8,7 +7,7 @@ from sinced.commands.command import CommandPattern
 from sinced.commands.command_error import CommandSyntaxError
 from sinced.commands.commands_util import print_and_pick
 from sinced.database import DatabaseHandler
-from sinced.record import CategoryField, FieldStatus, Record
+from sinced.record import CategoryField, DateField, FieldStatus, Record
 
 
 class ModifyRecord(CommandPattern):
@@ -80,5 +79,5 @@ mod name status     # modifies status
         return replace(record, title=option)
 
     @_modify_old.register
-    def _(self, option: datetime, record: Record) -> Record:
-        return replace(record, user_date=option)
+    def _(self, option: DateField, record: Record) -> Record:
+        return replace(record, user_date=option.date)

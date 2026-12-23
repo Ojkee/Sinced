@@ -8,7 +8,7 @@ from typing import Any, Protocol
 from dateutil.relativedelta import relativedelta
 
 from sinced.common import TimeProvider, utc_now
-from sinced.record.record_date import RecordDate
+from sinced.record.date_field import DateField
 from sinced.record.record_error import ParsingFlagError, RecordSyntaxError
 from sinced.record.field_status import FieldStatus, RecordStatus
 from sinced.record.record_util import (
@@ -94,11 +94,11 @@ class Record:
             case (title,) if not title.startswith("-"):
                 return Record(title, date_created=date_created)
             case (title, user_date_str):
-                user_date = RecordDate.parse(user_date_str, time_now)
+                user_date = DateField(time_now=time_now).parse(user_date_str).date
                 return Record(title, date_created=date_created, user_date=user_date)
             case (title, user_date_str, flag) if flag.startswith("-"):
                 delta = make_delta(flag[1:])
-                user_date = RecordDate.parse(user_date_str, time_now)
+                user_date = DateField(time_now=time_now).parse(user_date_str).date
                 return Record(
                     title,
                     date_created=date_created,
@@ -113,7 +113,7 @@ class Record:
                 if n <= 0:
                     raise ParsingFlagError(flag_param)
                 delta = make_delta(flag[1:], n)
-                user_date = RecordDate.parse(user_date_str, time_now)
+                user_date = DateField(time_now=time_now).parse(user_date_str).date
                 return Record(
                     title,
                     date_created=date_created,
